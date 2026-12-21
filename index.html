@@ -1,0 +1,2451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ONARETEV: Infinite Realm</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    body {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --ui-scale: 1;
+      --mobile-ui-factor: 1;
+      --panel-scale: 1;
+      --map-top: 66px;
+      --map-bottom: 204px;
+      --side-left: 244px;
+      --side-right: 342px;
+      --log-height: 184px;
+
+      --panel-bg: rgba(16, 12, 9, 0.92);
+      --panel-border: rgba(217, 169, 108, 0.28);
+      --text: #efe6d8;
+      --text-strong: #fff8eb;
+      --text-muted: #b8a58c;
+      --btn-bg: #261d15;
+      --btn-hover: #382a1e;
+      --primary-text: #fbbf24;
+      --stroke-country: #1b130c;
+      --label-fill: #fff7e6;
+      --label-stroke: rgba(18, 12, 7, 0.92);
+      --bar-bg: #36281c;
+      --sep: rgba(217, 169, 108, 0.24);
+      --dead-fill: #3d352e;
+      --log-card-bg: rgba(255, 248, 235, 0.045);
+      --log-card-border: rgba(217, 169, 108, 0.26);
+
+      --table-base-1: #3b2618;
+      --table-base-2: #24160e;
+      --table-grain: rgba(12, 7, 4, 0.34);
+      --table-burn: rgba(245, 185, 105, 0.16);
+      --table-burn-strong: rgba(245, 185, 105, 0.26);
+      --table-lamp: radial-gradient(circle at 50% 48%, rgba(255, 196, 112, 0.22) 0%, rgba(18, 11, 7, 0.45) 68%, rgba(6, 4, 2, 0.82) 100%);
+
+      background: #140c07;
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.day {
+      --panel-bg: rgba(250, 244, 234, 0.94);
+      --panel-border: rgba(92, 61, 36, 0.25);
+      --text: #24170e;
+      --text-strong: #120b06;
+      --text-muted: #6b533e;
+      --btn-bg: #eadcc8;
+      --btn-hover: #dcc8ad;
+      --primary-text: #8c4a0d;
+      --stroke-country: #fffaf0;
+      --label-fill: #1b1109;
+      --label-stroke: rgba(255, 250, 240, 0.94);
+      --bar-bg: #d4c0a5;
+      --sep: rgba(92, 61, 36, 0.2);
+      --dead-fill: #9e9182;
+      --log-card-bg: rgba(92, 61, 36, 0.055);
+      --log-card-border: rgba(92, 61, 36, 0.24);
+
+      --table-base-1: #cfa574;
+      --table-base-2: #a87b4c;
+      --table-grain: rgba(74, 45, 20, 0.14);
+      --table-burn: rgba(72, 41, 16, 0.24);
+      --table-burn-strong: rgba(72, 41, 16, 0.36);
+      --table-lamp: radial-gradient(circle at 50% 48%, rgba(255, 250, 238, 0.36) 0%, rgba(130, 88, 48, 0.12) 68%, rgba(56, 34, 15, 0.35) 100%);
+
+      background: #b88b5a;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      body, button, select, input, #stage, .country { cursor: none !important; }
+    }
+
+    .desk-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        var(--table-lamp),
+        repeating-linear-gradient(
+          92deg,
+          var(--table-grain) 0px,
+          transparent 3px,
+          transparent 11px,
+          var(--table-grain) 14px
+        ),
+        linear-gradient(155deg, var(--table-base-1) 0%, var(--table-base-2) 100%);
+      transition: background 0.35s ease;
+    }
+    .desk-etchings {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.92;
+      transition: opacity 0.35s ease;
+    }
+
+    #stage {
+      position: fixed;
+      top: var(--map-top);
+      bottom: var(--map-bottom);
+      left: var(--side-left);
+      right: var(--side-right);
+      z-index: 2;
+      overflow: visible;
+      touch-action: none;
+      background: transparent;
+      transition: top 0.2s ease, bottom 0.2s ease, left 0.2s ease, right 0.2s ease;
+    }
+    svg#map {
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+      background: transparent;
+      filter: drop-shadow(0 12px 26px rgba(0, 0, 0, 0.45));
+    }
+
+    .country {
+      stroke: var(--stroke-country);
+      stroke-width: 0.7;
+      transition: filter 0.25s, stroke-width 0.12s, fill 0.35s;
+      vector-effect: non-scaling-stroke;
+    }
+    .country:hover { filter: brightness(1.18); }
+    .country.at-war { stroke: #ef4444; stroke-width: 1.8; }
+    .country.ally-atk { stroke: #fb923c; stroke-width: 1.7; }
+    .country.ally-def { stroke: #38bdf8; stroke-width: 1.7; }
+    .country.selected { stroke: #f59e0b; stroke-width: 2.6; filter: brightness(1.14); }
+    .country.dead { filter: saturate(0.15) contrast(0.9); }
+
+    .country-label {
+      font-size: 9px;
+      font-weight: 600;
+      fill: var(--label-fill);
+      text-anchor: middle;
+      dominant-baseline: central;
+      paint-order: stroke;
+      stroke: var(--label-stroke);
+      stroke-width: 2.4px;
+      stroke-linejoin: round;
+      pointer-events: none;
+      transition: opacity 0.18s;
+      vector-effect: non-scaling-stroke;
+    }
+
+    @keyframes infectPulse {
+      0%, 100% { opacity: 0.22; }
+      50% { opacity: 0.68; }
+    }
+    .inf-pulse { animation: infectPulse 1.6s ease-in-out infinite; }
+
+    @keyframes warFirePulse {
+      0%, 100% { opacity: 0.58; filter: brightness(0.95); }
+      50% { opacity: 1; filter: brightness(1.32); }
+    }
+    .war-fire {
+      animation: warFirePulse 0.95s ease-in-out infinite;
+    }
+
+    .panel {
+      position: fixed;
+      background: var(--panel-bg);
+      color: var(--text);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+      font-size: 12px;
+    }
+
+    /* Единый реальный масштаб без transform: scale */
+    .god-panel,
+    .nation-panel,
+    .log {
+      font-size: calc(12px * var(--panel-scale));
+      padding: calc(10px * var(--panel-scale)) calc(12px * var(--panel-scale));
+    }
+    @supports (zoom: 1) {
+      @media (min-width: 821px) {
+        .god-panel,
+        .nation-panel,
+        .log {
+          zoom: var(--panel-scale);
+          font-size: 12px;
+          padding: 10px 12px;
+        }
+      }
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--sep);
+    }
+    .panel-head .panel-title { margin-bottom: 0; }
+    .panel-resize { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .panel-size-btn {
+      min-height: 24px;
+      min-width: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .top-bar {
+      top: calc(var(--safe-top) + 10px);
+      left: 10px;
+      right: 10px;
+      display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; letter-spacing: 0.04em; color: #f59e0b; font-size: 13px; margin-right: 4px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 12.5px; }
+    .stats b { color: var(--text-strong); }
+    .controls-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sep { width: 1px; height: 20px; background: var(--sep); margin: 0 2px; }
+
+    .save-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--panel-border);
+      background: rgba(245, 158, 11, 0.12);
+      color: #f59e0b;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(-2px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .save-badge.active { opacity: 1; transform: translateY(0); }
+    .save-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #f59e0b;
+      animation: saveBlink 0.9s ease-in-out infinite;
+    }
+    @keyframes saveBlink {
+      0%, 100% { opacity: 0.3; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .god-panel { top: 72px; left: 10px; width: 224px; }
+    .nation-panel { top: 72px; right: 10px; width: 326px; max-height: calc(100dvh - 100px); overflow-y: auto; }
+    .log {
+      bottom: calc(var(--safe-bottom) + 10px);
+      left: 10px;
+      width: min(472px, calc(100vw - 110px));
+      height: var(--log-height);
+      min-height: 110px;
+      max-height: calc(100dvh - 110px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow: hidden;
+      line-height: 1.42;
+    }
+    .log-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--sep);
+    }
+    .log-title {
+      font-size: 0.92em;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+    .log-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .log-size-btn {
+      min-height: 24px;
+      min-width: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .log-entries {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+    .log-card {
+      border: 1px solid var(--log-card-border);
+      background: var(--log-card-bg);
+      border-radius: 9px;
+      padding: 6px 9px;
+      flex-shrink: 0;
+    }
+    .log-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.88em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+    .log-card-tag {
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--log-card-border);
+      color: var(--text-strong);
+      font-size: 0.85em;
+      letter-spacing: 0.02em;
+    }
+    .log-card-body {
+      color: var(--text);
+      word-break: break-word;
+    }
+    .zoom-box {
+      position: fixed;
+      right: 10px;
+      bottom: calc(var(--safe-bottom) + 10px);
+      display: flex;
+      gap: 6px;
+      z-index: 10;
+    }
+    .mobile-tabs { display: none; }
+
+    .panel-title {
+      font-size: 0.92em; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .nation-name { font-size: 1.33em; font-weight: 700; margin-bottom: 4px; color: var(--text-strong); }
+    .nation-sub { font-size: 1em; color: var(--text-muted); margin-bottom: 8px; }
+    .ally-banner {
+      margin-bottom: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-size: 0.96em;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--text-strong);
+      display: none;
+    }
+
+    .stat-bubbles {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .bubble {
+      border: 1px solid var(--log-card-border);
+      background: var(--log-card-bg);
+      border-radius: 11px;
+      padding: 7px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .bubble--wide {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.92em;
+      color: var(--text-muted);
+    }
+    .bubble-val {
+      font-size: 1.08em;
+      font-weight: 700;
+      color: var(--text-strong);
+      overflow-wrap: anywhere;
+    }
+    .bar { height: 5px; background: var(--bar-bg); border-radius: 999px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: #0284c7; transition: width 0.25s ease; }
+    .bar.danger > i { background: #ef4444; }
+    .bar.mort > i { background: #94a3b8; }
+    .bar.ok > i { background: #16a34a; }
+
+    .act-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .attack-box, .wars-box {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--sep);
+      display: grid;
+      gap: 6px;
+    }
+    .target-picker {
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .ally-picker {
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .target-hint { font-size: 0.92em; color: var(--text-muted); line-height: 1.35; }
+    .search-input, select {
+      width: 100%;
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      min-height: 36px;
+      font-size: 13px;
+    }
+
+    .war-item {
+      display: grid;
+      gap: 6px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      font-size: 0.96em;
+    }
+    .war-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .war-sides { font-size: 0.92em; line-height: 1.4; color: var(--text); }
+    .war-sides b { color: var(--text-strong); }
+    .war-peace-btn {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 0.96em;
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--text-strong);
+    }
+
+    button {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      min-height: 34px;
+      font-size: 1em;
+      touch-action: manipulation;
+      white-space: nowrap;
+    }
+    button:hover:not(:disabled) { background: var(--btn-hover); }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.active { border-color: #f59e0b; background: rgba(245, 158, 11, 0.2); color: var(--primary-text); font-weight: 600; }
+    button.danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); border-color: #f87171; }
+    button.attack-btn { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-weight: 700; }
+    body.day button.attack-btn { color: #991b1b; background: rgba(239, 68, 68, 0.14); }
+    button.attack-btn:hover:not(:disabled) { background: rgba(239, 68, 68, 0.3); }
+    button.ally-btn { border-color: rgba(56, 189, 248, 0.55); background: rgba(56, 189, 248, 0.14); color: #7dd3fc; font-weight: 700; }
+    body.day button.ally-btn { color: #075985; }
+    button.primary { border-color: #f59e0b; background: rgba(245, 158, 11, 0.22); color: var(--primary-text); font-weight: 700; }
+
+    .fx-flash {
+      position: fixed; inset: 0; pointer-events: none; opacity: 0;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.28), transparent 65%);
+      transition: opacity 0.35s;
+      z-index: 20;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bottom) + 16px);
+      background: rgba(12, 8, 5, 0.52);
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+    }
+    .overlay.open { display: flex; }
+
+    #main-menu { background: transparent; backdrop-filter: none; }
+    .menu-card {
+      position: relative; z-index: 2; width: min(440px, 100%);
+      max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px); overflow-y: auto;
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 18px;
+      padding: 24px 20px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48); display: grid; gap: 11px;
+    }
+    .game-title {
+      text-align: center; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em;
+      color: #f59e0b; line-height: 1.08; margin-bottom: 6px; text-shadow: 0 6px 24px rgba(245, 158, 11, 0.25);
+    }
+    body.day .game-title { color: #8c4a0d; text-shadow: none; }
+    .game-title span { display: block; }
+    .game-title .line-1 { font-size: clamp(24px, 6.5vw, 38px); }
+    .game-title .line-2 { font-size: clamp(20px, 5.5vw, 32px); color: var(--text-strong); }
+
+    .menu-btn { width: 100%; min-height: 50px; padding: 12px 14px; font-size: 14.5px; border-radius: 12px; }
+    .settings-card {
+      width: min(420px, 100%); background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 16px; padding: 20px; display: grid; gap: 14px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+    .setting-row { display: grid; gap: 6px; font-size: 13px; }
+    .setting-head { display: flex; justify-content: space-between; }
+    input[type="range"] { width: 100%; height: 34px; accent-color: #f59e0b; }
+    .menu-note { font-size: 12px; color: var(--text-muted); text-align: center; min-height: 16px; }
+
+    body.in-menu #stage, body.in-menu .top-bar, body.in-menu .god-panel,
+    body.in-menu .nation-panel, body.in-menu .log, body.in-menu .zoom-box, body.in-menu .mobile-tabs {
+      visibility: hidden;
+    }
+
+    @media (min-width: 1600px) {
+      body { --side-left: 270px; --side-right: 372px; }
+      .god-panel { width: 250px; }
+      .nation-panel { width: 356px; }
+      .log { width: 540px; }
+    }
+
+    @media (max-width: 1120px) {
+      body { --side-left: 10px; --side-right: 10px; --map-top: 76px; --map-bottom: 204px; }
+      .god-panel { width: 208px; }
+      .nation-panel { width: 296px; max-height: calc(100dvh - 116px); }
+      .log { width: min(440px, calc(100vw - 110px)); }
+    }
+
+    @media (max-width: 820px) {
+      body {
+        --mobile-ui-factor: 1;
+        --side-left: 2px;
+        --side-right: 2px;
+        --map-top: calc(var(--safe-top) + 104px);
+        --map-bottom: calc(var(--safe-bottom) + 66px);
+      }
+      .top-bar {
+        padding: 7px 9px;
+        gap: 6px;
+        flex-direction: column;
+        align-items: stretch;
+        border-radius: 13px;
+      }
+      .stats { font-size: 11px; gap: 3px 8px; flex-wrap: wrap; line-height: 1.25; }
+      .brand { font-size: 11px; margin-right: 2px; }
+      .controls-row { display: flex; flex-wrap: nowrap; gap: 5px; width: 100%; justify-content: space-between; }
+      .controls-row button { flex: 1 1 0; min-height: 32px; padding: 4px 6px; font-size: 11.5px; border-radius: 8px; }
+      .sep, .save-badge { display: none; }
+      button { min-height: 36px; padding: 6px 9px; border-radius: 10px; }
+
+      .god-panel,
+      .nation-panel,
+      .log {
+        display: none !important;
+        position: fixed;
+        top: auto !important;
+        left: 8px !important;
+        right: 8px !important;
+        bottom: calc(var(--safe-bottom) + 64px) !important;
+        width: auto !important;
+        max-height: calc(56dvh * var(--panel-scale)) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 14px;
+        z-index: 25;
+      }
+      body.m-god .god-panel { display: block !important; }
+      body.m-nation .nation-panel { display: block !important; }
+      body.m-log .log { display: flex !important; height: calc(var(--log-height) * var(--panel-scale)) !important; overflow: hidden !important; }
+
+      .zoom-box {
+        bottom: calc(var(--safe-bottom) + 66px);
+        right: 8px;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .zoom-box button { min-width: 44px; min-height: 40px; font-size: 14px; border-radius: 10px; }
+      body.m-god .zoom-box, body.m-nation .zoom-box, body.m-log .zoom-box { display: none; }
+
+      .mobile-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 5px;
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: calc(var(--safe-bottom) + 6px);
+        padding: 5px;
+        z-index: 35;
+        border-radius: 14px;
+      }
+      .mobile-tabs button { min-height: 42px; padding: 4px; font-size: 12px; font-weight: 700; border-radius: 10px; }
+    }
+
+    @media (max-width: 820px) and (orientation: landscape) {
+      body { --map-top: calc(var(--safe-top) + 74px); --map-bottom: calc(var(--safe-bottom) + 54px); }
+      .god-panel, .nation-panel, .log {
+        left: auto !important;
+        right: 8px !important;
+        bottom: calc(var(--safe-bottom) + 56px) !important;
+        width: min(360px, 54vw) !important;
+        max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 136px) !important;
+      }
+      .mobile-tabs { left: 8px; right: 8px; bottom: calc(var(--safe-bottom) + 4px); padding: 4px; }
+      .mobile-tabs button, .controls-row button { min-height: 32px; }
+    }
+
+    #custom-cursor {
+      position: fixed; top: 0; left: 0; width: 18px; height: 18px; margin-left: -9px; margin-top: -9px;
+      border-radius: 50%; border: 2px solid #f59e0b; background: rgba(245, 158, 11, 0.22);
+      pointer-events: none; z-index: 99999; transform: scale(1);
+      transition: transform 0.08s ease-out, background 0.12s ease-out, border-color 0.12s ease-out;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+    }
+    #custom-cursor.hover { transform: scale(1.35); background: rgba(245, 158, 11, 0.35); }
+    #custom-cursor.pressed { transform: scale(0.75); background: rgba(245, 158, 11, 0.55); }
+    @media (hover: none), (pointer: coarse) { #custom-cursor { display: none !important; } }
+  </style>
+</head>
+<body class="in-menu">
+  <div class="desk-bg" aria-hidden="true"></div>
+  <svg class="desk-etchings" viewBox="0 0 1400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect x="28" y="28" width="1344" height="744" rx="18" fill="none" stroke="var(--table-burn)" stroke-width="2" />
+    <rect x="44" y="44" width="1312" height="712" rx="12" fill="none" stroke="var(--table-burn)" stroke-width="1" stroke-dasharray="10 8" />
+    <circle cx="700" cy="400" r="260" fill="none" stroke="var(--table-burn)" stroke-width="1.4" stroke-dasharray="6 10" />
+    <circle cx="700" cy="400" r="340" fill="none" stroke="var(--table-burn-strong)" stroke-width="1.2" />
+    <line x1="320" y1="400" x2="1080" y2="400" stroke="var(--table-burn)" stroke-width="1" stroke-dasharray="4 12" />
+    <line x1="700" y1="70" x2="700" y2="730" stroke="var(--table-burn)" stroke-width="1" stroke-dasharray="4 12" />
+    <g transform="translate(120, 125)" stroke="var(--table-burn-strong)" fill="none" stroke-width="1.4">
+      <circle r="34" />
+      <polygon points="0,-42 6,-8 0,0 -6,-8" fill="var(--table-burn)" />
+      <polygon points="0,42 6,8 0,0 -6,8" />
+      <polygon points="42,0 8,6 0,0 8,-6" />
+      <polygon points="-42,0 -8,6 0,0 -8,-6" />
+    </g>
+    <path d="M90,670 L320,670 M90,680 L250,680 M1080,120 L1310,120" stroke="var(--table-burn)" stroke-width="1.5" stroke-linecap="round" />
+  </svg>
+
+  <div id="stage">
+    <svg id="map" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet">
+      <g id="viewport">
+        <g id="countries"></g>
+        <g id="war-lines" pointer-events="none"></g>
+        <g id="overlay-infection" pointer-events="none"></g>
+        <g id="infection-pulses" pointer-events="none"></g>
+        <g id="war-pulses" pointer-events="none"></g>
+        <g id="ally-shields" pointer-events="none"></g>
+        <g id="labels" pointer-events="none"></g>
+        <g id="effects" pointer-events="none"></g>
+      </g>
+    </svg>
+  </div>
+  <div class="fx-flash" id="flash"></div>
+
+  <div class="panel top-bar">
+    <div class="stats">
+      <span class="brand">ONARETEV</span>
+      <span>День: <b id="g-day">1</b></span>
+      <span>Войн: <b id="g-wars">0</b></span>
+      <span>Нас.: <b id="g-pop">—</b></span>
+      <span>Смерт.: <b id="g-dead">0</b></span>
+      <span>Зараз.: <b id="g-inf">0%</b></span>
+      <span>Паника: <b id="g-panic">0%</b></span>
+      <span class="save-badge" id="save-badge"><i class="save-dot"></i>Сохранение...</span>
+    </div>
+    <div class="controls-row">
+      <button id="open-pause-btn" class="primary" type="button">Меню</button>
+      <button id="theme-toggle" type="button">Ночь</button>
+      <span class="sep"></span>
+      <button data-speed="0" id="sp-0" type="button">0×</button>
+      <button data-speed="1" id="sp-1" class="active" type="button">1×</button>
+      <button data-speed="5" id="sp-5" type="button">5×</button>
+      <button data-speed="10" id="sp-10" type="button">10×</button>
+    </div>
+  </div>
+
+  <div class="panel god-panel">
+    <div class="panel-head">
+      <div class="panel-title">Режим Бога (клик по карте)</div>
+      <div class="panel-resize">
+        <button class="panel-size-btn panel-scale-down" type="button" title="Уменьшить панели">−</button>
+        <button class="panel-size-btn panel-scale-up" type="button" title="Увеличить панели">+</button>
+      </div>
+    </div>
+    <div class="grid-2">
+      <button data-tool="select" class="active" type="button">Выбор</button>
+      <button data-tool="plague" class="danger" type="button">Эпидемия</button>
+      <button data-tool="meteor" class="danger" type="button">Метеорит</button>
+      <button data-tool="blessing" type="button">Благословение</button>
+      <button data-tool="war" type="button">Бунт</button>
+      <button data-tool="cure" type="button">Карантин/Леч.</button>
+    </div>
+  </div>
+
+  <div class="panel nation-panel">
+    <div class="panel-head">
+      <div class="panel-title">Управление страной</div>
+      <div class="panel-resize">
+        <button class="panel-size-btn panel-scale-down" type="button" title="Уменьшить панели">−</button>
+        <button class="panel-size-btn panel-scale-up" type="button" title="Увеличить панели">+</button>
+      </div>
+    </div>
+    <div class="nation-name" id="n-name">Не выбрано</div>
+    <div class="nation-sub" id="n-sub">Кликни по стране на карте</div>
+    <div class="ally-banner" id="n-ally-banner"></div>
+
+    <div class="stat-bubbles" id="n-bars" style="display:none;">
+      <div class="bubble">
+        <div class="bubble-head"><span>Население</span></div>
+        <div class="bubble-val" id="n-pop">0</div>
+        <div class="bar ok"><i id="b-pop" style="width:100%"></i></div>
+      </div>
+      <div class="bubble">
+        <div class="bubble-head"><span>Смертность</span></div>
+        <div class="bubble-val" id="n-dead">0</div>
+        <div class="bar mort"><i id="b-dead" style="width:0%"></i></div>
+      </div>
+      <div class="bubble">
+        <div class="bubble-head"><span>Экономика</span></div>
+        <div class="bubble-val" id="n-eco">0%</div>
+        <div class="bar"><i id="b-eco" style="width:50%"></i></div>
+      </div>
+      <div class="bubble">
+        <div class="bubble-head"><span>Заражение</span></div>
+        <div class="bubble-val" id="n-inf">0%</div>
+        <div class="bar danger"><i id="b-inf" style="width:0%"></i></div>
+      </div>
+      <div class="bubble bubble--wide">
+        <span class="bubble-head" style="margin:0;"><span>Границы</span></span>
+        <strong class="bubble-val" id="n-border">Открыты</strong>
+      </div>
+    </div>
+
+    <div class="grid-2" id="n-actions" style="display:none;">
+      <button class="act-btn" data-act="med" type="button"><span>Медицина</span></button>
+      <button class="act-btn" data-act="border" type="button"><span id="border-btn-label">Границы ВКЛ/ВЫКЛ</span></button>
+      <button class="act-btn" data-act="propaganda" type="button" style="grid-column: 1 / -1;"><span>Пропаганда (-паника)</span></button>
+    </div>
+
+    <div class="attack-box" id="n-attack-box" style="display:none;">
+      <button id="btn-start-war" class="attack-btn" type="button">Начать войну</button>
+      <div class="target-picker" id="target-picker" style="display:none;">
+        <div class="target-hint">Кликни по цели на карте или найди страну в списке ниже:</div>
+        <input id="attack-search" class="search-input" type="text" placeholder="Поиск страны по названию..." autocomplete="off" />
+        <select id="attack-target" aria-label="Цель нападения"></select>
+        <div class="grid-2">
+          <button id="btn-confirm-war" class="attack-btn" type="button">Ударить</button>
+          <button id="btn-cancel-war" type="button">Отмена</button>
+        </div>
+      </div>
+
+      <button id="btn-join-war" class="ally-btn" type="button">Помочь в войне</button>
+      <div class="ally-picker" id="ally-picker" style="display:none;">
+        <div class="target-hint">Выбери активную войну и сторону, за которую вступит страна:</div>
+        <input id="ally-search" class="search-input" type="text" placeholder="Поиск войны по стране..." autocomplete="off" />
+        <select id="ally-war-select" aria-label="Активная война"></select>
+        <select id="ally-side-select" aria-label="Сторона поддержки">
+          <option value="atk">За атакующих</option>
+          <option value="def">За обороняющихся</option>
+        </select>
+        <div class="grid-2">
+          <button id="btn-confirm-ally" class="ally-btn" type="button">Вступить</button>
+          <button id="btn-cancel-ally" type="button">Отмена</button>
+        </div>
+      </div>
+    </div>
+    <div class="wars-box" id="n-wars-box" style="display:none;">
+      <div class="panel-title" style="margin-bottom:0;">Активные войны</div>
+      <div id="n-wars-list"></div>
+    </div>
+  </div>
+
+  <div class="panel log" id="log">
+    <div class="log-header">
+      <span class="log-title">Хроника событий</span>
+      <div class="log-controls">
+        <button id="log-minus" class="log-size-btn" type="button" title="Уменьшить панели">−</button>
+        <button id="log-plus" class="log-size-btn" type="button" title="Увеличить панели">+</button>
+      </div>
+    </div>
+    <div class="log-entries" id="log-entries"></div>
+  </div>
+
+  <div class="zoom-box">
+    <button id="z-in" type="button">+</button>
+    <button id="z-out" type="button">−</button>
+    <button id="z-reset" type="button">Центр</button>
+  </div>
+
+  <div class="panel mobile-tabs">
+    <button data-mtab="none" class="active" type="button">Карта</button>
+    <button data-mtab="god" type="button">Бог</button>
+    <button data-mtab="nation" type="button">Страна</button>
+    <button data-mtab="log" type="button">Лог</button>
+  </div>
+
+  <div class="overlay open" id="main-menu">
+    <div class="menu-card">
+      <h1 class="game-title">
+        <span class="line-1">ONARETEV:</span>
+        <span class="line-2">INFINITE REALM</span>
+      </h1>
+      <button id="btn-new-game" class="menu-btn primary" type="button">Новая игра</button>
+      <button id="btn-continue" class="menu-btn" type="button" style="display:none;">Продолжить</button>
+      <button id="btn-main-settings" class="menu-btn" type="button">Настройки</button>
+      <button id="btn-main-exit" class="menu-btn danger" type="button">Выйти из игры</button>
+      <div class="menu-note" id="main-menu-note"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="pause-menu">
+    <div class="menu-card">
+      <div class="panel-title" style="text-align:center; margin-bottom:2px;">Меню игры</div>
+      <button id="btn-resume" class="menu-btn primary" type="button">В игру</button>
+      <button id="btn-save-now" class="menu-btn" type="button">Сохранить игру</button>
+      <button id="btn-pause-settings" class="menu-btn" type="button">Настройки</button>
+      <button id="btn-to-main" class="menu-btn" type="button">В главное меню</button>
+      <button id="btn-pause-exit" class="menu-btn danger" type="button">Выйти из игры</button>
+      <div class="menu-note" id="pause-menu-note"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="settings-menu">
+    <div class="settings-card">
+      <div class="panel-title" style="margin-bottom:0;">Настройки</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Звук</span><b id="val-sfx">70%</b></div>
+        <input id="rng-sfx" type="range" min="0" max="100" value="70" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Музыка</span><b id="val-music">35%</b></div>
+        <input id="rng-music" type="range" min="0" max="100" value="35" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Интерфейс (клики)</span><b id="val-ui">70%</b></div>
+        <input id="rng-ui" type="range" min="0" max="100" value="70" />
+      </div>
+      <div class="grid-2">
+        <button id="btn-settings-theme" type="button">Ночь</button>
+        <button id="btn-settings-close" class="primary" type="button">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="custom-cursor" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("theme-toggle");
+      const settingsThemeBtn = document.getElementById("btn-settings-theme");
+      let isDay = false;
+
+      function syncTheme() {
+        document.body.classList.toggle("day", isDay);
+        const label = isDay ? "День" : "Ночь";
+        btn.textContent = label;
+        settingsThemeBtn.textContent = label;
+        window.dispatchEvent(new CustomEvent("app-theme-change", { detail: { isDay } }));
+      }
+      function toggleTheme() { isDay = !isDay; syncTheme(); }
+      btn.addEventListener("click", toggleTheme);
+      settingsThemeBtn.addEventListener("click", toggleTheme);
+      window.addEventListener("app-set-theme", (e) => { isDay = !!e.detail?.isDay; syncTheme(); });
+
+      const tabBtns = document.querySelectorAll("[data-mtab]");
+      function setMobileTab(tab) {
+        document.body.classList.remove("m-god", "m-nation", "m-log");
+        if (tab === "god") document.body.classList.add("m-god");
+        if (tab === "nation") document.body.classList.add("m-nation");
+        if (tab === "log") document.body.classList.add("m-log");
+        tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.mtab === tab));
+        window.dispatchEvent(new CustomEvent("app-mobile-tab", { detail: { tab } }));
+      }
+      tabBtns.forEach((b) => b.addEventListener("click", () => {
+        const next = b.dataset.mtab;
+        const active =
+          (next === "god" && document.body.classList.contains("m-god")) ||
+          (next === "nation" && document.body.classList.contains("m-nation")) ||
+          (next === "log" && document.body.classList.contains("m-log"));
+        setMobileTab(active ? "none" : next);
+      }));
+      window.addEventListener("app-select-nation", () => {
+        if (window.innerWidth <= 820) setMobileTab("nation");
+      });
+
+      const cur = document.getElementById("custom-cursor");
+      window.addEventListener("mousemove", (e) => {
+        cur.style.left = e.clientX + "px";
+        cur.style.top = e.clientY + "px";
+        cur.classList.toggle("hover", !!e.target.closest("button:not(:disabled), select, input, .country"));
+      });
+      window.addEventListener("mousedown", () => cur.classList.add("pressed"));
+      window.addEventListener("mouseup", () => cur.classList.remove("pressed"));
+      document.addEventListener("mouseleave", () => { cur.style.opacity = "0"; });
+      document.addEventListener("mouseenter", () => { cur.style.opacity = "1"; });
+    })();
+  </script>
+
+  <script type="module">
+    const SAVE_KEY = "onaretev_infinite_realm_save_v5";
+    const LEGACY_SAVE_KEYS = ["onaretev_infinite_realm_save_v4", "onaretev_infinite_realm_save_v3"];
+    const SETTINGS_KEY = "onaretev_infinite_realm_settings_v1";
+    const AUTOSAVE_MS = 5 * 60 * 1000;
+
+    const WORLD_W = 1000, WORLD_H = 560;
+    const MAX_ZOOM = 35;
+    const DEAD_THRESHOLD = 100;
+    const logEntriesEl = document.getElementById("log-entries");
+    const saveBadge = document.getElementById("save-badge");
+    const attackSelect = document.getElementById("attack-target");
+    const attackSearch = document.getElementById("attack-search");
+    const targetPickerEl = document.getElementById("target-picker");
+    const allyPickerEl = document.getElementById("ally-picker");
+    const allySearch = document.getElementById("ally-search");
+    const allyWarSelect = document.getElementById("ally-war-select");
+    const allySideSelect = document.getElementById("ally-side-select");
+    const warsListEl = document.getElementById("n-wars-list");
+
+    const REAL_POP_BY_ISO = {
+      "356": 1463865525, "156": 1408280000, "840": 341814420,  "360": 283487930,
+      "586": 251269164,  "566": 232679478,  "076": 211998573,  "050": 173562364,
+      "643": 143800000,  "231": 132059767,  "484": 130861007,  "392": 123753041,
+      "818": 116538258,  "608": 115843670,  "180": 109276265,  "704": 100987686,
+      "364": 91567738,   "792": 87473805,   "276": 84552232,   "834": 68560157,
+      "764": 71801279,   "826": 69138192,   "250": 66548530,   "710": 64007187,
+      "380": 59342867,   "404": 56432944,   "104": 54500091,   "170": 52886363,
+      "729": 50448963,   "800": 50015092,   "410": 51717590,   "012": 46814308,
+      "368": 46042015,   "724": 47910526,   "032": 45696159,   "004": 42647492,
+      "887": 40583573,   "124": 39742430,   "804": 37860221,   "398": 20592571,
+      "051": 2973840,    "036": 26713205,   "268": 3807670,    "031": 10336577,
+      "860": 36361859,   "112": 9056696,    "616": 38539201,   "203": 10735859,
+      "752": 10606999,   "578": 5576660,    "246": 5617310,    "480": 484000,
+      "458": 35557673,   "702": 6057189,    "418": 7769819,    "116": 17638801,
+      "524": 29652624,   "144": 23100673
+    };
+
+    const REAL_POP_BY_NAME = {
+      "india": 1463865525, "china": 1408280000, "united states of america": 341814420,
+      "united states": 341814420, "indonesia": 283487930, "pakistan": 251269164,
+      "nigeria": 232679478, "brazil": 211998573, "bangladesh": 173562364,
+      "russia": 143800000, "ethiopia": 132059767, "mexico": 130861007,
+      "japan": 123753041, "egypt": 116538258, "philippines": 115843670,
+      "dem. rep. congo": 109276265, "vietnam": 100987686, "iran": 91567738,
+      "turkey": 87473805, "germany": 84552232, "tanzania": 68560157,
+      "thailand": 71801279, "united kingdom": 69138192, "france": 66548530,
+      "south africa": 64007187, "italy": 59342867, "kenya": 56432944,
+      "myanmar": 54500091, "colombia": 52886363, "sudan": 50448963,
+      "uganda": 50015092, "south korea": 51717590, "algeria": 46814308,
+      "iraq": 46042015, "spain": 47910526, "argentina": 45696159,
+      "afghanistan": 42647492, "yemen": 40583573, "canada": 39742430,
+      "ukraine": 37860221, "kazakhstan": 20592571, "armenia": 2973840,
+      "australia": 26713205, "georgia": 3807670, "azerbaijan": 10336577,
+      "belarus": 9056696, "poland": 38539201
+    };
+
+    function resolveRealPop(id, name, area, idx) {
+      if (REAL_POP_BY_ISO[id]) return REAL_POP_BY_ISO[id];
+      const key = String(name || "").trim().toLowerCase();
+      if (REAL_POP_BY_NAME[key]) return REAL_POP_BY_NAME[key];
+      const base = 1200000 + ((idx * 1733000) % 14000000);
+      return Math.round(base + Math.min(20000000, Math.max(0, area) * 3200));
+    }
+
+    const state = {
+      screen: "menu", day: 1, speed: 1, tool: "select", isDay: false,
+      zoomK: 1, tx: 0, ty: 0, selectedId: null, pickingWarTargetFor: null,
+      nations: new Map(), features: [], wars: [], lastAiWarDay: -2000,
+      logHeight: 184, panelScale: 1, settings: { sfx: 70, music: 35, ui: 70 }
+    };
+
+    const audio = {
+      ctx: null, masterMusic: null, masterSfx: null, masterUi: null, padFilter: null, musicTimer: null, noiseNode: null,
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.masterMusic = this.ctx.createGain();
+          this.masterMusic.gain.value = (state.settings.music / 100) * 0.45;
+          this.masterMusic.connect(this.ctx.destination);
+          this.masterSfx = this.ctx.createGain();
+          this.masterSfx.gain.value = (state.settings.sfx / 100) * 0.72;
+          this.masterSfx.connect(this.ctx.destination);
+          this.masterUi = this.ctx.createGain();
+          this.masterUi.gain.value = (state.settings.ui / 100) * 0.45;
+          this.masterUi.connect(this.ctx.destination);
+          this.padFilter = this.ctx.createBiquadFilter();
+          this.padFilter.type = "lowpass"; this.padFilter.frequency.value = 420; this.padFilter.Q.value = 1.4;
+          this.padFilter.connect(this.masterMusic);
+          this.startAmbienceNoise();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        this.syncVolumes();
+      },
+      syncVolumes() {
+        if (!this.ctx || !this.masterMusic || !this.masterSfx || !this.masterUi) return;
+        const now = this.ctx.currentTime;
+        this.masterMusic.gain.setTargetAtTime((state.settings.music / 100) * 0.45, now, 0.08);
+        this.masterSfx.gain.setTargetAtTime((state.settings.sfx / 100) * 0.72, now, 0.08);
+        this.masterUi.gain.setTargetAtTime((state.settings.ui / 100) * 0.45, now, 0.05);
+      },
+      startAmbienceNoise() {
+        if (!this.ctx || this.noiseNode) return;
+        const bufferSize = this.ctx.sampleRate * 2;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < bufferSize; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + 0.02 * white) / 1.02;
+          lastOut = data[i]; data[i] *= 0.25;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buffer; src.loop = true;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass"; filter.frequency.value = 650; filter.Q.value = 0.7;
+        const gain = this.ctx.createGain(); gain.gain.value = 0.06;
+        src.connect(filter); filter.connect(gain); gain.connect(this.masterMusic); src.start();
+        this.noiseNode = src;
+      },
+      playChord(freqs, duration = 4.6, type = "sawtooth", peak = 0.11) {
+        if (!this.ctx || !this.padFilter) return;
+        const now = this.ctx.currentTime;
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(f, now); osc.detune.setValueAtTime((idx - 1) * 7, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak / freqs.length, now + 0.9);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain); gain.connect(this.padFilter); osc.start(now); osc.stop(now + duration + 0.05);
+        });
+      },
+      playPulse(freq, peak = 0.16) {
+        if (!this.ctx || !this.masterMusic) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq * 1.45, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + 0.35);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        osc.connect(gain); gain.connect(this.masterMusic); osc.start(now); osc.stop(now + 0.6);
+      },
+      getWorldTension() {
+        if (!state.nations.size) return 0;
+        let sum = 0, cnt = 0;
+        state.nations.forEach((n) => { sum += (n.inf + n.panic) / 200; cnt++; });
+        return (cnt ? sum / cnt : 0) + Math.min(0.35, state.wars.length * 0.08);
+      },
+      startMusic() {
+        this.ensure();
+        if (this.musicTimer) return;
+        const calm = [[110, 164.81, 196.0], [87.31, 130.81, 196.0], [98.0, 146.83, 196.0], [82.41, 123.47, 164.81]];
+        const tense = [[110, 155.56, 220.0], [103.83, 155.56, 196.0], [92.5, 138.59, 185.0], [82.41, 123.47, 174.61]];
+        let step = 0;
+        const tick = () => {
+          if (!this.ctx || state.settings.music <= 1) return;
+          const tension = Math.min(1, this.getWorldTension());
+          const chord = (tension > 0.35 ? tense : calm)[step % 4];
+          if (this.padFilter) this.padFilter.frequency.setTargetAtTime(state.screen === "menu" ? 560 : 280 + tension * 520, this.ctx.currentTime, 0.5);
+          this.playChord(chord, 4.4, state.screen === "menu" ? "triangle" : "sawtooth", state.screen === "menu" ? 0.14 : 0.11);
+          this.playPulse(chord[0] * 0.5, 0.14 + tension * 0.08);
+          step++;
+        };
+        tick();
+        this.musicTimer = setInterval(tick, 3800);
+      },
+      click() {
+        if (state.settings.ui <= 0) return;
+        this.ensure();
+        if (!this.ctx || !this.masterUi) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle"; osc.frequency.setValueAtTime(540, now); osc.frequency.exponentialRampToValueAtTime(280, now + 0.07);
+        gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        osc.connect(gain); gain.connect(this.masterUi); osc.start(now); osc.stop(now + 0.085);
+      },
+      fx(kind) {
+        if (state.settings.sfx <= 0) return;
+        this.ensure();
+        if (!this.ctx || !this.masterSfx) return;
+        const now = this.ctx.currentTime;
+        const tone = (type, f0, f1, dur, vol, delay = 0) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type; osc.frequency.setValueAtTime(f0, now + delay); osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + delay + dur);
+          gain.gain.setValueAtTime(0.0001, now + delay); gain.gain.linearRampToValueAtTime(vol, now + delay + 0.015); gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          osc.connect(gain); gain.connect(this.masterSfx); osc.start(now + delay); osc.stop(now + delay + dur + 0.03);
+        };
+        const noiseBurst = (dur, cutoff, vol, delay = 0, type = "lowpass", q = 1) => {
+          const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.25);
+          const src = this.ctx.createBufferSource(); src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter(); filter.type = type; filter.Q.value = q;
+          filter.frequency.setValueAtTime(cutoff, now + delay);
+          filter.frequency.exponentialRampToValueAtTime(type === "bandpass" ? 260 : 65, now + delay + dur);
+          const gain = this.ctx.createGain(); gain.gain.setValueAtTime(vol, now + delay); gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+          src.connect(filter); filter.connect(gain); gain.connect(this.masterSfx); src.start(now + delay);
+        };
+        const playRumbleTail = (delay = 0.55) => {
+          const delayNode = this.ctx.createDelay(1.0);
+          delayNode.delayTime.setValueAtTime(0.14, now + delay);
+          const fb = this.ctx.createGain(); fb.gain.setValueAtTime(0.35, now + delay);
+          const lp = this.ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(520, now + delay);
+          const out = this.ctx.createGain(); out.gain.setValueAtTime(0.28, now + delay); out.gain.exponentialRampToValueAtTime(0.0001, now + delay + 1.35);
+          delayNode.connect(fb); fb.connect(delayNode); delayNode.connect(lp); lp.connect(out); out.connect(this.masterSfx);
+          const len = Math.floor(this.ctx.sampleRate * 0.45);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.45));
+          const src = this.ctx.createBufferSource(); src.buffer = buf; src.connect(delayNode); src.start(now + delay);
+        };
+
+        if (kind === "select") tone("sine", 420, 620, 0.14, 0.14);
+        else if (kind === "plague") {
+          tone("sawtooth", 175, 68, 0.65, 0.22, 0);
+          tone("sine", 122, 86, 0.72, 0.26, 0.06);
+          noiseBurst(0.75, 2900, 0.22, 0.04, "bandpass", 3.4);
+          tone("triangle", 310, 140, 0.32, 0.12, 0.36);
+        } else if (kind === "meteor") {
+          noiseBurst(0.65, 3800, 0.28, 0, "bandpass", 1.9);
+          tone("sawtooth", 390, 44, 0.72, 0.28, 0.14);
+          tone("sine", 135, 19, 1.25, 0.62, 0.52);
+          noiseBurst(1.45, 2400, 0.55, 0.52, "lowpass", 0.65);
+          playRumbleTail(0.62);
+        } else if (kind === "blessing") {
+          tone("sine", 440, 659.25, 0.62, 0.18, 0);
+          tone("triangle", 554.37, 880, 0.72, 0.16, 0.11);
+          tone("sine", 880, 1318.5, 0.85, 0.12, 0.22);
+        } else if (kind === "propaganda") {
+          tone("square", 320, 480, 0.18, 0.13, 0);
+          tone("sawtooth", 480, 360, 0.22, 0.12, 0.16);
+          tone("triangle", 620, 740, 0.24, 0.14, 0.34);
+          noiseBurst(0.28, 2200, 0.12, 0.05, "bandpass", 4.5);
+        } else if (kind === "border_close") {
+          tone("sawtooth", 190, 64, 0.22, 0.22, 0);
+          noiseBurst(0.18, 1200, 0.24, 0.08, "bandpass", 2.4);
+          tone("triangle", 110, 48, 0.25, 0.26, 0.14);
+        } else if (kind === "border_open") {
+          tone("triangle", 280, 520, 0.16, 0.16, 0);
+          tone("sine", 520, 760, 0.2, 0.14, 0.11);
+          noiseBurst(0.12, 2600, 0.1, 0.02, "bandpass", 3.0);
+        } else if (kind === "war") {
+          tone("sawtooth", 160, 75, 0.35, 0.25, 0); tone("sawtooth", 175, 80, 0.35, 0.22, 0.18);
+          noiseBurst(0.45, 1600, 0.2, 0.05, "bandpass", 1.1);
+        } else if (kind === "attack") {
+          const whistle = this.ctx.createOscillator();
+          const wGain = this.ctx.createGain();
+          whistle.type = "sine";
+          whistle.frequency.setValueAtTime(620, now);
+          whistle.frequency.exponentialRampToValueAtTime(1680, now + 0.32);
+          whistle.frequency.exponentialRampToValueAtTime(340, now + 0.66);
+          wGain.gain.setValueAtTime(0.001, now);
+          wGain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+          wGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
+          whistle.connect(wGain); wGain.connect(this.masterSfx);
+          whistle.start(now); whistle.stop(now + 0.7);
+          noiseBurst(0.62, 2900, 0.32, 0.02, "bandpass", 1.35);
+          tone("square", 210, 32, 0.26, 0.34, 0.48);
+          tone("sine", 185, 21, 1.15, 0.66, 0.50);
+          tone("triangle", 112, 25, 0.85, 0.44, 0.52);
+          noiseBurst(1.35, 3400, 0.62, 0.50, "lowpass", 0.6);
+          playRumbleTail(0.58);
+        } else if (kind === "peace") { tone("triangle", 440, 554.37, 0.25, 0.16, 0); tone("triangle", 554.37, 659.25, 0.35, 0.16, 0.12); }
+        else if (kind === "intervene") {
+          tone("sine", 240, 620, 0.28, 0.22, 0);
+          tone("triangle", 587.33, 880, 0.36, 0.2, 0.06);
+          tone("sine", 1174.66, 1760, 0.42, 0.13, 0.1);
+          noiseBurst(0.32, 4200, 0.18, 0.02, "bandpass", 2.8);
+          tone("sine", 92, 48, 0.48, 0.28, 0.04);
+        } else if (kind === "cure") {
+          tone("sine", 784, 587.33, 0.26, 0.18, 0);
+          tone("sine", 987.77, 784, 0.34, 0.16, 0.16);
+          tone("triangle", 523.25, 523.25, 0.42, 0.11, 0.28);
+        }
+      }
+    };
+
+    window.addEventListener("pointerdown", () => { audio.startMusic(); }, { once: true });
+
+    function formatPop(num) {
+      const v = Math.max(0, Math.round(num || 0));
+      if (v === 0) return "0";
+      return v.toLocaleString("ru-RU");
+    }
+
+    function applyPanelScale() {
+      const clamped = Math.min(1.4, Math.max(0.75, +(state.panelScale || 1).toFixed(2)));
+      state.panelScale = clamped;
+      document.documentElement.style.setProperty("--panel-scale", String(clamped));
+      document.querySelectorAll(".panel-scale-down, #log-minus").forEach((b) => { b.disabled = clamped <= 0.75; });
+      document.querySelectorAll(".panel-scale-up, #log-plus").forEach((b) => { b.disabled = clamped >= 1.4; });
+    }
+
+    function applyLogHeight() {
+      applyPanelScale();
+      const logPanel = document.getElementById("log");
+      const maxAllowed = Math.max(160, window.innerHeight - 120);
+      const clamped = Math.min(maxAllowed, Math.max(110, Math.round(state.logHeight)));
+      document.documentElement.style.setProperty("--log-height", `${clamped}px`);
+      if (logPanel && window.innerWidth > 820) {
+        logPanel.style.height = `${clamped}px`;
+        logPanel.style.maxHeight = `${maxAllowed}px`;
+        document.documentElement.style.setProperty("--map-bottom", `${Math.round(clamped * state.panelScale) + 20}px`);
+      }
+    }
+
+    function adjustPanelScale(delta) {
+      audio.click();
+      state.panelScale = Math.min(1.4, Math.max(0.75, +(state.panelScale + delta).toFixed(2)));
+      applyLogHeight();
+      saveSettings();
+    }
+
+    function detectEventTag(text) {
+      const low = text.toLowerCase();
+      if (low.includes("метеорит")) return "Метеорит";
+      if (low.includes("бунт")) return "Бунт";
+      if (low.includes("эпидем")) return "Эпидемия";
+      if (low.includes("перемирие")) return "Мир";
+      if (low.includes("поддержка") || low.includes("вступила в войну")) return "Союз";
+      if (low.includes("войн")) return "Война";
+      if (low.includes("рейс") || low.includes("самолёт") || low.includes("авиаперелёт")) return "Рейс";
+      if (low.includes("карантин")) return "Карантин";
+      if (low.includes("благословен")) return "Чудо";
+      if (low.includes("пропаганд")) return "Рупор";
+      if (low.includes("границ")) return "Границы";
+      if (low.includes("сохранен")) return "Система";
+      return "Событие";
+    }
+
+    function logMsg(text, tagOverride = null) {
+      const card = document.createElement("div"); card.className = "log-card";
+      const meta = document.createElement("div"); meta.className = "log-card-meta";
+      const daySpan = document.createElement("span"); daySpan.textContent = `День ${state.day}`;
+      const tagSpan = document.createElement("span"); tagSpan.className = "log-card-tag";
+      tagSpan.textContent = tagOverride || detectEventTag(text);
+      meta.appendChild(daySpan); meta.appendChild(tagSpan);
+      const body = document.createElement("div"); body.className = "log-card-body"; body.textContent = text;
+      card.appendChild(meta); card.appendChild(body);
+      logEntriesEl.prepend(card);
+      while (logEntriesEl.children.length > 45) logEntriesEl.lastChild.remove();
+    }
+
+    function applySettingsUI() {
+      document.documentElement.style.setProperty("--ui-scale", "1");
+      document.getElementById("rng-sfx").value = String(state.settings.sfx);
+      document.getElementById("rng-music").value = String(state.settings.music);
+      document.getElementById("rng-ui").value = String(state.settings.ui);
+      document.getElementById("val-sfx").textContent = `${state.settings.sfx}%`;
+      document.getElementById("val-music").textContent = `${state.settings.music}%`;
+      document.getElementById("val-ui").textContent = `${state.settings.ui}%`;
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const rawUi = Number.isFinite(parsed.ui) ? parsed.ui : 70;
+          state.settings = {
+            sfx: Number.isFinite(parsed.sfx) ? Math.min(100, Math.max(0, parsed.sfx)) : 70,
+            music: Number.isFinite(parsed.music) ? Math.min(100, Math.max(0, parsed.music)) : 35,
+            ui: rawUi > 100 ? 70 : Math.min(100, Math.max(0, rawUi))
+          };
+          if (Number.isFinite(parsed.logHeight)) state.logHeight = parsed.logHeight;
+          if (Number.isFinite(parsed.panelScale)) state.panelScale = parsed.panelScale;
+          if (typeof parsed.isDay === "boolean") {
+            state.isDay = parsed.isDay;
+            window.dispatchEvent(new CustomEvent("app-set-theme", { detail: { isDay: state.isDay } }));
+          }
+        }
+      } catch {}
+      applySettingsUI(); applyLogHeight();
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          ...state.settings, isDay: state.isDay, logHeight: state.logHeight, panelScale: state.panelScale
+        }));
+      } catch {}
+    }
+
+    function hasSave() {
+      try {
+        if (localStorage.getItem(SAVE_KEY)) return true;
+        return LEGACY_SAVE_KEYS.some((k) => !!localStorage.getItem(k));
+      } catch { return false; }
+    }
+    function refreshContinueButton() {
+      document.getElementById("btn-continue").style.display = hasSave() ? "" : "none";
+    }
+    let badgeTimer = null;
+    function showSaveBadge() {
+      saveBadge.classList.add("active");
+      clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(() => saveBadge.classList.remove("active"), 1800);
+    }
+    function saveGame(reason = "Сохранено") {
+      if (!state.nations.size) return;
+      showSaveBadge();
+      const nationsArr = Array.from(state.nations.values()).map((n) => ({
+        id: n.id, pop: n.pop, maxPop: n.maxPop, deadTotal: n.deadTotal, eco: n.eco, inf: n.inf, panic: n.panic, closed: n.closed, deadLogged: n.deadLogged
+      }));
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          savedAt: Date.now(), day: state.day, speed: state.speed,
+          zoomK: state.zoomK, tx: state.tx, ty: state.ty, selectedId: state.selectedId,
+          lastAiWarDay: state.lastAiWarDay, wars: state.wars, nations: nationsArr
+        }));
+      } catch {}
+      refreshContinueButton();
+      const pauseNote = document.getElementById("pause-menu-note");
+      if (pauseNote && state.screen === "pause") pauseNote.textContent = `${reason} (День ${state.day})`;
+    }
+    function loadGame() {
+      try {
+        let raw = localStorage.getItem(SAVE_KEY);
+        let isLegacy = false;
+        if (!raw) {
+          for (const k of LEGACY_SAVE_KEYS) {
+            raw = localStorage.getItem(k);
+            if (raw) { isLegacy = true; break; }
+          }
+        }
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!Array.isArray(data.nations)) return false;
+        state.day = data.day || 1;
+        state.speed = [0, 1, 5, 10].includes(data.speed) ? data.speed : 1;
+        state.zoomK = data.zoomK || 1; state.tx = data.tx || 0; state.ty = data.ty || 0;
+        state.selectedId = data.selectedId || null; state.pickingWarTargetFor = null;
+        state.lastAiWarDay = Number.isFinite(data.lastAiWarDay) ? data.lastAiWarDay : -2000;
+        state.wars = Array.isArray(data.wars) ? data.wars : [];
+        for (const item of data.nations) {
+          const n = state.nations.get(item.id);
+          if (!n) continue;
+          const realPop = resolveRealPop(n.id, n.name, n.area, 0);
+          const savedMax = Number.isFinite(item.maxPop) ? item.maxPop : n.maxPop;
+          const saneCap = Math.max(realPop * 1.35, savedMax * 0.25);
+          n.maxPop = isLegacy ? realPop : Math.min(savedMax, Math.max(realPop, saneCap));
+          const candidatePop = Number.isFinite(item.pop) ? item.pop : realPop;
+          n.pop = (isLegacy && candidatePop > realPop * 1.4) ? realPop : Math.min(Math.round(n.maxPop * 1.25), Math.max(0, candidatePop));
+          n.deadTotal = Math.max(0, item.deadTotal || 0);
+          n.eco = item.eco; n.inf = item.inf || 0; n.panic = item.panic || 0; n.closed = !!item.closed; n.deadLogged = !!item.deadLogged;
+        }
+        document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === state.speed));
+        applyTransform(); repaint();
+        if (state.selectedId && state.nations.has(state.selectedId)) selectNation(state.selectedId);
+        if (isLegacy) saveGame("Население приведено к реальным значениям");
+        return true;
+      } catch { return false; }
+    }
+    function resetNewGame() {
+      state.day = 1; state.speed = 1; state.zoomK = 1; state.tx = 0; state.ty = 0;
+      state.selectedId = null; state.pickingWarTargetFor = null; state.wars = []; state.lastAiWarDay = -2000;
+      logEntriesEl.innerHTML = "";
+      buildFromItems(state.features);
+      document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", Number(b.dataset.speed) === 1));
+      applyTransform();
+      logMsg("Новая игра началась.", "Старт");
+      saveGame("Создано новое сохранение");
+    }
+    function setScreen(next) {
+      state.screen = next;
+      document.body.classList.toggle("in-menu", next === "menu");
+      document.getElementById("main-menu").classList.toggle("open", next === "menu");
+      document.getElementById("pause-menu").classList.toggle("open", next === "pause");
+      audio.startMusic();
+      refreshContinueButton();
+    }
+
+    window.addEventListener("app-theme-change", (e) => { state.isDay = !!e.detail?.isDay; saveSettings(); repaint(); });
+    window.addEventListener("app-mobile-tab", () => {
+      state.pickingWarTargetFor = null;
+      targetPickerEl.style.display = "none";
+      allyPickerEl.style.display = "none";
+    });
+
+    const PALETTE = [
+      "#e11d48", "#ea580c", "#d97706", "#ca8a04", "#65a30d",
+      "#16a34a", "#059669", "#0d9488", "#0891b2", "#0284c7",
+      "#2563eb", "#4f46e5", "#7c3aed", "#9333ea", "#c026d3",
+      "#db2777", "#f43f5e", "#fb923c", "#a3e635", "#34d399"
+    ];
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.getElementById("map");
+    const stageEl = document.getElementById("stage");
+    const viewport = document.getElementById("viewport");
+    const countriesG = document.getElementById("countries");
+    const warLinesG = document.getElementById("war-lines");
+    const overlayG = document.getElementById("overlay-infection");
+    const pulsesG = document.getElementById("infection-pulses");
+    const warPulsesG = document.getElementById("war-pulses");
+    const shieldsG = document.getElementById("ally-shields");
+    const labelsG = document.getElementById("labels");
+    const effectsG = document.getElementById("effects");
+
+    function isDead(n) { return n.pop <= DEAD_THRESHOLD; }
+    function applyDeath(n, amount) {
+      if (amount <= 0 || n.pop <= 0) return 0;
+      const actual = Math.min(n.pop, Math.round(amount));
+      n.pop = Math.max(0, n.pop - actual); n.deadTotal += actual;
+      if (isDead(n)) { n.deadTotal += n.pop; n.pop = 0; n.inf = 0; }
+      return actual;
+    }
+
+    function applyTransform() {
+      if (state.zoomK <= 1.001) { state.zoomK = 1; state.tx = 0; state.ty = 0; }
+      viewport.setAttribute("transform", `translate(${state.tx}, ${state.ty}) scale(${state.zoomK})`);
+      updateLabelsVisibility(); syncInfectionPulses(); syncWarMarkers(); renderWarLines();
+    }
+    function clientToSvgPoint(clientX, clientY) {
+      const pt = svg.createSVGPoint(); pt.x = clientX; pt.y = clientY;
+      const ctm = svg.getScreenCTM();
+      return ctm ? pt.matrixTransform(ctm.inverse()) : { x: WORLD_W / 2, y: WORLD_H / 2 };
+    }
+    function zoomAt(factor, clientX, clientY) {
+      const prevK = state.zoomK;
+      const nextK = Math.min(MAX_ZOOM, Math.max(1, prevK * factor));
+      if (nextK === prevK) return;
+      if (nextK <= 1.001) { state.zoomK = 1; state.tx = 0; state.ty = 0; applyTransform(); return; }
+      const anchor = clientToSvgPoint(clientX, clientY);
+      const worldX = (anchor.x - state.tx) / prevK, worldY = (anchor.y - state.ty) / prevK;
+      state.zoomK = nextK;
+      state.tx = anchor.x - worldX * nextK; state.ty = anchor.y - worldY * nextK;
+      applyTransform();
+    }
+
+    let dragging = false, dragMoved = false, dragStartClient = { x: 0, y: 0 }, dragStartSvg = { x: 0, y: 0 }, dragStartTrans = { tx: 0, ty: 0 };
+    stageEl.addEventListener("wheel", (e) => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.32 : 0.76, e.clientX, e.clientY); }, { passive: false });
+    stageEl.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || state.screen !== "game" || state.zoomK <= 1.001) return;
+      dragging = true; dragMoved = false;
+      dragStartClient = { x: e.clientX, y: e.clientY }; dragStartSvg = clientToSvgPoint(e.clientX, e.clientY);
+      dragStartTrans = { tx: state.tx, ty: state.ty };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      if (Math.hypot(e.clientX - dragStartClient.x, e.clientY - dragStartClient.y) > 5) dragMoved = true;
+      const cur = clientToSvgPoint(e.clientX, e.clientY);
+      state.tx = dragStartTrans.tx + (cur.x - dragStartSvg.x); state.ty = dragStartTrans.ty + (cur.y - dragStartSvg.y);
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { dragging = false; if (dragMoved) setTimeout(() => { dragMoved = false; }, 0); });
+
+    let pinchDist = 0, pinchMid = { x: 0, y: 0 }, touchPanning = false, touchStartSvg = { x: 0, y: 0 };
+    function touchDistance(t1, t2) { return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY); }
+    stageEl.addEventListener("touchstart", (e) => {
+      if (state.screen !== "game") return;
+      if (e.touches.length === 2) {
+        touchPanning = false; pinchDist = touchDistance(e.touches[0], e.touches[1]);
+        pinchMid = { x: (e.touches[0].clientX + e.touches[1].clientX) / 2, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 };
+      } else if (e.touches.length === 1 && state.zoomK > 1.001) {
+        touchPanning = true; touchStartSvg = clientToSvgPoint(e.touches[0].clientX, e.touches[0].clientY);
+        dragStartTrans = { tx: state.tx, ty: state.ty };
+      }
+    }, { passive: true });
+    stageEl.addEventListener("touchmove", (e) => {
+      if (state.screen !== "game") return;
+      if (e.touches.length === 2) {
+        e.preventDefault(); const d = touchDistance(e.touches[0], e.touches[1]);
+        if (pinchDist > 0) zoomAt(d / pinchDist, pinchMid.x, pinchMid.y);
+        pinchDist = d;
+      } else if (e.touches.length === 1 && touchPanning && state.zoomK > 1.001) {
+        const cur = clientToSvgPoint(e.touches[0].clientX, e.touches[0].clientY);
+        state.tx = dragStartTrans.tx + (cur.x - touchStartSvg.x); state.ty = dragStartTrans.ty + (cur.y - touchStartSvg.y);
+        applyTransform();
+      }
+    }, { passive: false });
+    stageEl.addEventListener("touchend", () => { touchPanning = false; pinchDist = 0; });
+
+    window.addEventListener("resize", () => { applyLogHeight(); applyTransform(); });
+    window.addEventListener("orientationchange", () => { setTimeout(() => { applyLogHeight(); applyTransform(); }, 120); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.screen === "game" && state.nations.size) saveGame("Автосохранение");
+    });
+
+    document.querySelectorAll(".panel-scale-down, #log-minus").forEach((b) => { b.onclick = () => adjustPanelScale(-0.12); });
+    document.querySelectorAll(".panel-scale-up, #log-plus").forEach((b) => { b.onclick = () => adjustPanelScale(0.12); });
+
+    document.getElementById("z-in").onclick = () => { audio.click(); const r = stageEl.getBoundingClientRect(); zoomAt(1.55, r.left + r.width / 2, r.top + r.height / 2); };
+    document.getElementById("z-out").onclick = () => { audio.click(); const r = stageEl.getBoundingClientRect(); zoomAt(0.65, r.left + r.width / 2, r.top + r.height / 2); };
+    document.getElementById("z-reset").onclick = () => { audio.click(); state.zoomK = 1; state.tx = 0; state.ty = 0; applyTransform(); };
+
+    function colorForNation(n, idx) {
+      if (isDead(n)) return state.isDay ? "#9e9182" : "#3d352e";
+      return PALETTE[(idx * 7 + n.name.length * 3) % PALETTE.length];
+    }
+
+    function updateLabelsVisibility() {
+      const k = state.zoomK;
+      const viewMinX = -state.tx / k - 260, viewMaxX = (WORLD_W - state.tx) / k + 260, viewMinY = -state.ty / k - 220, viewMaxY = (WORLD_H - state.ty) / k + 220;
+      labelsG.querySelectorAll("text").forEach((el) => {
+        const n = state.nations.get(el.dataset.id); if (!n) return;
+        const inView = n.cx >= viewMinX && n.cx <= viewMaxX && n.cy >= viewMinY && n.cy <= viewMaxY;
+        const show = inView && (n.id === state.selectedId || (k < 1.35 ? n.area > 1200 : k < 2.6 ? n.area > 250 : true));
+        el.setAttribute("opacity", show ? (n.id === state.selectedId ? "1" : isDead(n) ? "0.45" : "0.92") : "0");
+        el.style.fontSize = `${Math.max(0.45, 9.5 / Math.pow(k, 0.72))}px`;
+      });
+    }
+
+    function spawnRing(x, y, color, maxR = 38, dur = 700) {
+      const c = document.createElementNS(svgNS, "circle");
+      c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 2);
+      c.setAttribute("fill", "none"); c.setAttribute("stroke", color); c.setAttribute("stroke-width", 2.2);
+      effectsG.appendChild(c);
+      c.animate([{ r: 2, opacity: 0.95 }, { r: maxR, opacity: 0 }], { duration: dur, fill: "forwards" }).onfinish = () => c.remove();
+    }
+
+    function getCountryAnchor(target) {
+      const pathEl = countriesG.querySelector(`path[data-id="${CSS.escape(target.id)}"]`);
+      if (pathEl && typeof pathEl.getBBox === "function") {
+        const bb = pathEl.getBBox();
+        if (bb && bb.width > 0 && bb.height > 0) {
+          const cx = Number.isFinite(target.cx) ? target.cx : bb.x + bb.width / 2;
+          const cy = Number.isFinite(target.cy) ? target.cy : bb.y + bb.height / 2;
+          const insideBBox = cx >= bb.x && cx <= bb.x + bb.width && cy >= bb.y && cy <= bb.y + bb.height;
+          if (insideBBox) return { x: cx, y: cy };
+          return { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2 };
+        }
+      }
+      return { x: target.cx, y: target.cy };
+    }
+
+    function spawnPropagandaWaves(target) {
+      const anchor = getCountryAnchor(target);
+      const s = 1 / Math.pow(state.zoomK, 0.56);
+      const g = document.createElementNS(svgNS, "g");
+      effectsG.appendChild(g);
+      const waves = [0, 1, 2].map((i) => {
+        const c = document.createElementNS(svgNS, "circle");
+        c.setAttribute("cx", anchor.x); c.setAttribute("cy", anchor.y);
+        c.setAttribute("r", String(4 * s)); c.setAttribute("fill", "none");
+        c.setAttribute("stroke", "#38bdf8"); c.setAttribute("stroke-width", String(1.8 * s));
+        g.appendChild(c);
+        return { el: c, delay: i * 0.22 };
+      });
+      const horn = document.createElementNS(svgNS, "path");
+      horn.setAttribute("d", "M -5,-2.5 L -1,-2.5 L 5,-6 L 5,6 L -1,2.5 L -5,2.5 Z");
+      horn.setAttribute("fill", "#f59e0b"); horn.setAttribute("stroke", "#0f172a"); horn.setAttribute("stroke-width", "0.9");
+      g.appendChild(horn);
+      const dur = 1250, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const popScale = 1 + Math.sin(t * Math.PI * 3) * 0.16;
+        horn.setAttribute("transform", `translate(${anchor.x.toFixed(1)}, ${anchor.y.toFixed(1)}) scale(${(s * popScale).toFixed(2)})`);
+        horn.setAttribute("opacity", String(t < 0.85 ? 1 : (1 - t) / 0.15));
+        for (const w of waves) {
+          const wt = Math.max(0, Math.min(1, (t - w.delay) / (1 - w.delay)));
+          w.el.setAttribute("r", String((5 + wt * 28) * s));
+          w.el.setAttribute("opacity", String((1 - wt) * 0.85));
+        }
+        if (t < 1) requestAnimationFrame(frame); else g.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnBorderEffect(target, isClosing) {
+      const anchor = getCountryAnchor(target);
+      const s = 1 / Math.pow(state.zoomK, 0.56);
+      const g = document.createElementNS(svgNS, "g");
+      effectsG.appendChild(g);
+      const color = isClosing ? "#f97316" : "#22c55e";
+      const ring = document.createElementNS(svgNS, "circle");
+      ring.setAttribute("cx", anchor.x); ring.setAttribute("cy", anchor.y); ring.setAttribute("r", String(18 * s));
+      ring.setAttribute("fill", isClosing ? "rgba(249, 115, 22, 0.14)" : "rgba(34, 197, 94, 0.12)");
+      ring.setAttribute("stroke", color); ring.setAttribute("stroke-width", String(1.6 * s)); ring.setAttribute("stroke-dasharray", `${4 * s} ${3 * s}`);
+      g.appendChild(ring);
+      const leftBar = document.createElementNS(svgNS, "rect");
+      leftBar.setAttribute("height", String(4.2 * s)); leftBar.setAttribute("rx", String(1.2 * s)); leftBar.setAttribute("fill", color);
+      g.appendChild(leftBar);
+      const rightBar = document.createElementNS(svgNS, "rect");
+      rightBar.setAttribute("height", String(4.2 * s)); rightBar.setAttribute("rx", String(1.2 * s)); rightBar.setAttribute("fill", color);
+      g.appendChild(rightBar);
+      const dur = 1050, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - t, 3);
+        const fade = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        const barW = 10 * s;
+        const leftOffset = isClosing ? (-22 + ease * 12) * s : (-10 - ease * 14) * s;
+        const rightOffset = isClosing ? (12 - ease * 12) * s : (0 + ease * 14) * s;
+        leftBar.setAttribute("x", (anchor.x + leftOffset).toFixed(2)); leftBar.setAttribute("y", (anchor.y - 2.1 * s).toFixed(2));
+        leftBar.setAttribute("width", String(barW)); leftBar.setAttribute("opacity", String(fade));
+        rightBar.setAttribute("x", (anchor.x + rightOffset).toFixed(2)); rightBar.setAttribute("y", (anchor.y - 2.1 * s).toFixed(2));
+        rightBar.setAttribute("width", String(barW)); rightBar.setAttribute("opacity", String(fade));
+        ring.setAttribute("opacity", String(fade * 0.85));
+        if (t < 1) requestAnimationFrame(frame); else g.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnPlagueCloud(target) {
+      const anchor = getCountryAnchor(target);
+      const s = 1 / Math.pow(state.zoomK, 0.56);
+      const g = document.createElementNS(svgNS, "g"); effectsG.appendChild(g);
+      const cloud = document.createElementNS(svgNS, "circle");
+      cloud.setAttribute("cx", anchor.x); cloud.setAttribute("cy", anchor.y); cloud.setAttribute("r", String(4 * s));
+      cloud.setAttribute("fill", "rgba(34, 197, 94, 0.24)"); cloud.setAttribute("stroke", "#4ade80"); cloud.setAttribute("stroke-width", String(1.3 * s));
+      g.appendChild(cloud);
+      const spores = Array.from({ length: 8 }, (_, i) => {
+        const c = document.createElementNS(svgNS, "circle");
+        c.setAttribute("r", String((1.5 + (i % 3) * 0.6) * s)); c.setAttribute("fill", i % 2 ? "#84cc16" : "#22c55e");
+        g.appendChild(c);
+        return { el: c, angle: (i / 8) * Math.PI * 2, dist: (10 + (i % 2) * 7) * s };
+      });
+      const dur = 1250, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const fade = t < 0.2 ? t / 0.2 : 1 - (t - 0.2) / 0.8;
+        cloud.setAttribute("r", String((6 + t * 22) * s)); cloud.setAttribute("opacity", String(fade * 0.72));
+        for (const sp of spores) {
+          const r = sp.dist * (0.35 + t * 1.15);
+          const wobble = Math.sin(t * 10 + sp.angle) * 2.2 * s;
+          sp.el.setAttribute("cx", (anchor.x + Math.cos(sp.angle) * r + wobble).toFixed(2));
+          sp.el.setAttribute("cy", (anchor.y + Math.sin(sp.angle) * r - t * 6 * s).toFixed(2));
+          sp.el.setAttribute("opacity", String(fade));
+        }
+        if (t < 1) requestAnimationFrame(frame); else g.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnBlessingHalo(target) {
+      const anchor = getCountryAnchor(target);
+      const s = 1 / Math.pow(state.zoomK, 0.56);
+      const g = document.createElementNS(svgNS, "g"); effectsG.appendChild(g);
+      const halo = document.createElementNS(svgNS, "circle");
+      halo.setAttribute("cx", anchor.x); halo.setAttribute("cy", anchor.y); halo.setAttribute("r", String(6 * s));
+      halo.setAttribute("fill", "rgba(250, 204, 21, 0.16)"); halo.setAttribute("stroke", "#fde047"); halo.setAttribute("stroke-width", String(1.6 * s));
+      g.appendChild(halo);
+      const rays = Array.from({ length: 6 }, (_, i) => {
+        const line = document.createElementNS(svgNS, "line");
+        line.setAttribute("stroke", "#fef08a"); line.setAttribute("stroke-width", String(1.3 * s)); line.setAttribute("stroke-linecap", "round");
+        g.appendChild(line);
+        return { el: line, angle: -Math.PI * 0.85 + (i / 5) * Math.PI * 0.7 };
+      });
+      const dur = 1200, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const fade = t < 0.18 ? t / 0.18 : 1 - (t - 0.18) / 0.82;
+        halo.setAttribute("r", String((8 + t * 18) * s)); halo.setAttribute("opacity", String(fade * 0.85));
+        for (const r of rays) {
+          const inner = (6 + t * 8) * s, outer = (16 + t * 22) * s;
+          r.el.setAttribute("x1", (anchor.x + Math.cos(r.angle) * inner).toFixed(2));
+          r.el.setAttribute("y1", (anchor.y + Math.sin(r.angle) * inner - t * 6 * s).toFixed(2));
+          r.el.setAttribute("x2", (anchor.x + Math.cos(r.angle) * outer).toFixed(2));
+          r.el.setAttribute("y2", (anchor.y + Math.sin(r.angle) * outer - t * 10 * s).toFixed(2));
+          r.el.setAttribute("opacity", String(fade));
+        }
+        if (t < 1) requestAnimationFrame(frame); else g.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnQuarantineDome(target) {
+      const anchor = getCountryAnchor(target);
+      const s = 1 / Math.pow(state.zoomK, 0.56);
+      const g = document.createElementNS(svgNS, "g"); effectsG.appendChild(g);
+      const dome = document.createElementNS(svgNS, "circle");
+      dome.setAttribute("cx", anchor.x); dome.setAttribute("cy", anchor.y); dome.setAttribute("r", String(22 * s));
+      dome.setAttribute("fill", "rgba(56, 189, 248, 0.14)"); dome.setAttribute("stroke", "#38bdf8");
+      dome.setAttribute("stroke-width", String(1.8 * s)); dome.setAttribute("stroke-dasharray", `${5 * s} ${3 * s}`);
+      g.appendChild(dome);
+      const crossH = document.createElementNS(svgNS, "rect");
+      crossH.setAttribute("x", String(anchor.x - 6.5 * s)); crossH.setAttribute("y", String(anchor.y - 2 * s));
+      crossH.setAttribute("width", String(13 * s)); crossH.setAttribute("height", String(4 * s)); crossH.setAttribute("rx", String(1.2 * s)); crossH.setAttribute("fill", "#7dd3fc");
+      g.appendChild(crossH);
+      const crossV = document.createElementNS(svgNS, "rect");
+      crossV.setAttribute("x", String(anchor.x - 2 * s)); crossV.setAttribute("y", String(anchor.y - 6.5 * s));
+      crossV.setAttribute("width", String(4 * s)); crossV.setAttribute("height", String(13 * s)); crossV.setAttribute("rx", String(1.2 * s)); crossV.setAttribute("fill", "#7dd3fc");
+      g.appendChild(crossV);
+      const dur = 1250, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const pulse = 1 + Math.sin(t * Math.PI * 3) * 0.14;
+        const fade = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        dome.setAttribute("r", String((22 * (1 - t * 0.28) * pulse) * s));
+        dome.setAttribute("opacity", String(fade * 0.92)); crossH.setAttribute("opacity", String(fade)); crossV.setAttribute("opacity", String(fade));
+        if (t < 1) requestAnimationFrame(frame); else g.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnMeteorComet(target) {
+      const startX = Math.max(20, target.cx - 210), startY = Math.max(12, target.cy - 170);
+      const comet = document.createElementNS(svgNS, "g");
+      const tail = document.createElementNS(svgNS, "polygon");
+      tail.setAttribute("points", "0,0 -46,-16 -36,6"); tail.setAttribute("fill", "rgba(251, 146, 60, 0.72)");
+      const rock = document.createElementNS(svgNS, "circle");
+      rock.setAttribute("r", "6.2"); rock.setAttribute("fill", "#fef08a"); rock.setAttribute("stroke", "#dc2626"); rock.setAttribute("stroke-width", "1.6");
+      comet.appendChild(tail); comet.appendChild(rock); effectsG.appendChild(comet);
+      const dur = 760, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / dur);
+        const x = startX + (target.cx - startX) * t, y = startY + (target.cy - startY) * t;
+        const s = (1.2 - t * 0.25) / Math.pow(state.zoomK, 0.35);
+        comet.setAttribute("transform", `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(28) scale(${s.toFixed(2)})`);
+        if (t < 1) requestAnimationFrame(frame);
+        else {
+          comet.remove();
+          spawnRing(target.cx, target.cy, "#f97316", 92, 950);
+          spawnRing(target.cx, target.cy, "#ef4444", 130, 1200);
+          spawnRing(target.cx, target.cy, "#fef08a", 46, 520);
+          const f = document.getElementById("flash"); f.style.opacity = "1"; setTimeout(() => (f.style.opacity = "0"), 260);
+        }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnRiotCrowd(target) {
+      const anchor = getCountryAnchor(target);
+      const baseScale = 1 / Math.pow(state.zoomK, 0.58);
+      const group = document.createElementNS(svgNS, "g"); effectsG.appendChild(group);
+      const ring = document.createElementNS(svgNS, "circle");
+      ring.setAttribute("cx", anchor.x); ring.setAttribute("cy", anchor.y); ring.setAttribute("r", String(4 * baseScale));
+      ring.setAttribute("fill", "rgba(239, 68, 68, 0.2)"); ring.setAttribute("stroke", "#facc15"); ring.setAttribute("stroke-width", String(1.2 * baseScale));
+      group.appendChild(ring);
+      const offsets = [[-5, -2.5], [0, -4.5], [5, -2.5], [-5.5, 2.5], [0, 4], [5.5, 2.5]];
+      const people = offsets.map(([dx, dy], idx) => {
+        const person = document.createElementNS(svgNS, "g");
+        const head = document.createElementNS(svgNS, "circle");
+        head.setAttribute("r", String(1.4 * baseScale)); head.setAttribute("fill", idx % 2 ? "#fef08a" : "#ef4444");
+        const arms = document.createElementNS(svgNS, "path");
+        arms.setAttribute("stroke", "#f8fafc"); arms.setAttribute("stroke-width", String(1.15 * baseScale)); arms.setAttribute("stroke-linecap", "round"); arms.setAttribute("fill", "none");
+        person.appendChild(head); person.appendChild(arms); group.appendChild(person);
+        return { person, head, arms, dx: dx * baseScale, dy: dy * baseScale, phase: idx * 0.7 };
+      });
+      const duration = 1500, t0 = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - t0) / duration);
+        const beat = Math.abs(Math.sin(t * Math.PI * 2));
+        const fade = t < 0.15 ? t / 0.15 : t > 0.78 ? (1 - t) / 0.22 : 1;
+        ring.setAttribute("r", String((9 + beat * 6) * baseScale)); ring.setAttribute("opacity", String((0.35 + beat * 0.65) * fade));
+        for (const p of people) {
+          const jitter = Math.sin(t * Math.PI * 8 + p.phase) * 0.7 * baseScale;
+          const px = anchor.x + p.dx + jitter, py = anchor.y + p.dy - beat * 1.6 * baseScale;
+          const s = baseScale * (0.9 + beat * 0.25);
+          p.head.setAttribute("cx", px.toFixed(2)); p.head.setAttribute("cy", (py - 2.6 * s).toFixed(2));
+          p.arms.setAttribute("d", `M ${(px - 3 * s).toFixed(2)},${(py - 2.4 * s).toFixed(2)} L ${px.toFixed(2)},${(py + 0.3 * s).toFixed(2)} L ${(px + 3 * s).toFixed(2)},${(py - 2.4 * s).toFixed(2)} M ${px.toFixed(2)},${(py + 0.3 * s).toFixed(2)} L ${px.toFixed(2)},${(py + 3.1 * s).toFixed(2)} M ${(px - 1.8 * s).toFixed(2)},${(py + 5.2 * s).toFixed(2)} L ${px.toFixed(2)},${(py + 3.1 * s).toFixed(2)} L ${(px + 1.8 * s).toFixed(2)},${(py + 5.2 * s).toFixed(2)}`);
+          p.person.setAttribute("opacity", String(fade));
+        }
+        if (t < 1) requestAnimationFrame(frame); else group.remove();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function quadPoint(p0, p1, p2, t) {
+      const u = 1 - t;
+      return { x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y };
+    }
+
+    function spawnPlaneFlight(src, dst) {
+      const p0 = { x: src.cx, y: src.cy }, p2 = { x: dst.cx, y: dst.cy };
+      const dist = Math.hypot(p2.x - p0.x, p2.y - p0.y);
+      const lift = Math.min(120, Math.max(28, dist * 0.25));
+      const p1 = { x: (p0.x + p2.x) / 2, y: Math.min(p0.y, p2.y) - lift };
+      const plane = document.createElementNS(svgNS, "g");
+      const body = document.createElementNS(svgNS, "path");
+      body.setAttribute("d", "M 9,0 L -6,-5.2 L -3.5,0 L -6,5.2 Z");
+      body.setAttribute("fill", "#ff4d4f"); body.setAttribute("stroke", "#0b1220"); body.setAttribute("stroke-width", "0.9");
+      plane.appendChild(body); effectsG.appendChild(plane);
+      const duration = Math.min(2200, Math.max(950, dist * 3.2)), start = performance.now();
+      function frame(now) {
+        const t = Math.min(1, (now - start) / duration);
+        const pos = quadPoint(p0, p1, p2, t), next = quadPoint(p0, p1, p2, Math.min(1, t + 0.02));
+        const angle = (Math.atan2(next.y - pos.y, next.x - pos.x) * 180) / Math.PI;
+        const scale = (1 + Math.sin(t * Math.PI) * 0.35) / Math.pow(state.zoomK, 0.35);
+        plane.setAttribute("transform", `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${scale.toFixed(2)})`);
+        if (t < 1) requestAnimationFrame(frame); else { plane.remove(); spawnRing(dst.cx, dst.cy, "#ff4d4f", 30, 850); }
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function spawnRealisticMissile(src, dst, color = "#ef4444", delayMs = 0) {
+      setTimeout(() => {
+        if (!src || !dst) return;
+        const p0 = { x: src.cx, y: src.cy }, p2 = { x: dst.cx, y: dst.cy };
+        const dist = Math.hypot(p2.x - p0.x, p2.y - p0.y);
+        const lift = Math.min(135, Math.max(26, dist * 0.28));
+        const sideSign = (src.cx <= dst.cx ? -1 : 1);
+        const p1 = { x: (p0.x + p2.x) / 2, y: Math.min(p0.y, p2.y) - lift + sideSign * 6 };
+        const trail = document.createElementNS(svgNS, "path");
+        trail.setAttribute("fill", "none"); trail.setAttribute("stroke", color);
+        trail.setAttribute("stroke-width", String(Math.max(0.7, 2.2 / Math.pow(state.zoomK, 0.38))));
+        trail.setAttribute("stroke-linecap", "round"); trail.setAttribute("opacity", "0.52");
+        effectsG.appendChild(trail);
+        const smoke = document.createElementNS(svgNS, "path");
+        smoke.setAttribute("fill", "none"); smoke.setAttribute("stroke", "rgba(241, 245, 249, 0.35)");
+        smoke.setAttribute("stroke-width", String(Math.max(1.2, 4.4 / Math.pow(state.zoomK, 0.38))));
+        smoke.setAttribute("stroke-linecap", "round");
+        effectsG.appendChild(smoke);
+        const missile = document.createElementNS(svgNS, "g");
+        const plume = document.createElementNS(svgNS, "polygon");
+        plume.setAttribute("points", "-7,0 -17,-3.2 -13.5,0 -17,3.2"); plume.setAttribute("fill", "#fbbf24");
+        const hull = document.createElementNS(svgNS, "rect");
+        hull.setAttribute("x", "-7.5"); hull.setAttribute("y", "-1.8"); hull.setAttribute("width", "10.5"); hull.setAttribute("height", "3.6"); hull.setAttribute("rx", "1"); hull.setAttribute("fill", "#f8fafc");
+        const nose = document.createElementNS(svgNS, "polygon");
+        nose.setAttribute("points", "3,-2.1 9.5,0 3,2.1"); nose.setAttribute("fill", color);
+        missile.appendChild(plume); missile.appendChild(hull); missile.appendChild(nose); effectsG.appendChild(missile);
+        spawnRing(p0.x, p0.y, "#fb923c", 20, 340);
+        const duration = Math.min(1380, Math.max(640, dist * 2.35)), t0 = performance.now(), pts = [];
+        function frame(now) {
+          const t = Math.min(1, (now - t0) / duration);
+          const pos = quadPoint(p0, p1, p2, t), next = quadPoint(p0, p1, p2, Math.min(1, t + 0.025));
+          const angle = (Math.atan2(next.y - pos.y, next.x - pos.x) * 180) / Math.PI;
+          const kScale = 1 / Math.pow(state.zoomK, 0.42);
+          pts.push(pos); if (pts.length > 26) pts.shift();
+          const dStr = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+          trail.setAttribute("d", dStr); smoke.setAttribute("d", dStr);
+          missile.setAttribute("transform", `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${kScale.toFixed(2)})`);
+          if (t < 1) requestAnimationFrame(frame);
+          else {
+            missile.remove(); spawnRing(p2.x, p2.y, color, 62, 760); spawnRing(p2.x, p2.y, "#fef08a", 34, 460);
+            const f = document.getElementById("flash"); f.style.opacity = "0.65"; setTimeout(() => (f.style.opacity = "0"), 190);
+            setTimeout(() => { trail.remove(); smoke.remove(); }, 340);
+          }
+        }
+        requestAnimationFrame(frame);
+      }, delayMs);
+    }
+
+    function spawnAttackStrike(src, dst, color = "#ef4444", delayMs = 0) { spawnRealisticMissile(src, dst, color, delayMs); }
+    function spawnAllyLine(ally, target, side) {
+      const color = side === "atk" ? "#fb923c" : "#38bdf8";
+      spawnRing(ally.cx, ally.cy, color, 40, 780);
+      if (target) spawnRealisticMissile(ally, target, color, 160);
+    }
+
+    function findWar(idA, idB) {
+      return state.wars.find((w) => (w.attackerId === idA && w.defenderId === idB) || (w.attackerId === idB && w.defenderId === idA));
+    }
+    function getNationPower(n) {
+      if (!n || isDead(n)) return 0;
+      return Math.pow(Math.max(1e6, n.pop) / 1e6, 0.55) * (0.55 + n.eco / 120) * (1.15 - n.panic / 190);
+    }
+    function getWarSideStrength(ids) {
+      let sum = 0;
+      for (const id of ids) sum += getNationPower(state.nations.get(id));
+      return Math.max(0.15, sum);
+    }
+
+    function joinWarAsAlly(ally, war, side) {
+      if (!ally || !war || isDead(ally)) return false;
+      const involved = new Set([war.attackerId, war.defenderId, ...war.atkAllies, ...war.defAllies]);
+      if (involved.has(ally.id)) return false;
+      const atkMain = state.nations.get(war.attackerId), defMain = state.nations.get(war.defenderId);
+      if (side === "atk") {
+        war.atkAllies.push(ally.id); spawnAllyLine(ally, defMain, "atk"); audio.fx("intervene");
+        logMsg(`Поддержка: ${ally.name} вступила в войну за ${atkMain?.name || "?"} против ${defMain?.name || "?"}.`, "Союз");
+      } else {
+        war.defAllies.push(ally.id); spawnAllyLine(ally, atkMain, "def"); audio.fx("intervene");
+        logMsg(`Поддержка: ${ally.name} вступила в войну за ${defMain?.name || "?"} против ${atkMain?.name || "?"}.`, "Союз");
+      }
+      repaint(); return true;
+    }
+
+    function startOrEscalateWar(attacker, defender, auto = false) {
+      if (!attacker || !defender || attacker.id === defender.id || isDead(attacker) || isDead(defender)) return;
+      let war = findWar(attacker.id, defender.id);
+      if (!war) {
+        war = { id: `war_${state.day}_${attacker.id}_${defender.id}`, attackerId: attacker.id, defenderId: defender.id, atkAllies: [], defAllies: [], days: 0, startedDay: state.day };
+        state.wars.push(war);
+        logMsg(`${auto ? "ИИ объявил войну" : "Война началась"}: ${attacker.name} против ${defender.name}.`, "Война");
+      }
+      performWarClash(war, true);
+    }
+
+    function performWarClash(war, playEffect = true) {
+      const atkMain = state.nations.get(war.attackerId), defMain = state.nations.get(war.defenderId);
+      if (!atkMain || !defMain || isDead(atkMain) || isDead(defMain)) return;
+      const atkIds = [war.attackerId, ...war.atkAllies].filter((id) => state.nations.get(id) && !isDead(state.nations.get(id)));
+      const defIds = [war.defenderId, ...war.defAllies].filter((id) => state.nations.get(id) && !isDead(state.nations.get(id)));
+      const ratio = Math.min(1.85, Math.max(0.35, getWarSideStrength(atkIds) / (getWarSideStrength(defIds) * (defMain.closed ? 1.15 : 1))));
+      applyDeath(defMain, defMain.pop * Math.min(0.012, 0.0022 * Math.pow(ratio, 0.9)));
+      applyDeath(atkMain, atkMain.pop * Math.min(0.009, 0.0018 / Math.pow(ratio, 0.65)));
+      defMain.eco = Math.max(0, defMain.eco - 1.1); atkMain.eco = Math.max(0, atkMain.eco - 0.75);
+      defMain.panic = Math.min(100, defMain.panic + 1.8); atkMain.panic = Math.min(100, atkMain.panic + 1.1);
+      if (atkMain.inf > 18 && !isDead(defMain)) defMain.inf = Math.min(100, defMain.inf + atkMain.inf * 0.015);
+      war.days += 1;
+      if (playEffect) {
+        audio.fx("attack");
+        spawnAttackStrike(atkMain, defMain, "#ef4444", 0);
+        spawnAttackStrike(defMain, atkMain, "#38bdf8", 380);
+      }
+    }
+
+    function tryIntervention(war) {
+      if (war.atkAllies.length + war.defAllies.length >= 6) return;
+      const involved = new Set([war.attackerId, war.defenderId, ...war.atkAllies, ...war.defAllies]);
+      const candidates = Array.from(state.nations.values()).filter((n) => !isDead(n) && !involved.has(n.id));
+      if (!candidates.length) return;
+      joinWarAsAlly(candidates[Math.floor(Math.random() * candidates.length)], war, Math.random() < 0.5 ? "atk" : "def");
+    }
+
+    function endWar(warId, reason = "Перемирие") {
+      const idx = state.wars.findIndex((w) => w.id === warId);
+      if (idx === -1) return;
+      const war = state.wars[idx];
+      const atk = state.nations.get(war.attackerId), def = state.nations.get(war.defenderId);
+      state.wars.splice(idx, 1);
+      [war.attackerId, war.defenderId, ...war.atkAllies, ...war.defAllies].forEach((id) => {
+        const n = state.nations.get(id); if (n && !isDead(n)) n.panic = Math.max(0, n.panic - 14);
+      });
+      audio.fx("peace");
+      logMsg(`${reason}: между ${atk?.name || "?"} и ${def?.name || "?"} (длилась ${war.days} дн.).`, "Мир");
+      repaint();
+    }
+
+    function renderWarLines() { warLinesG.innerHTML = ""; }
+    function syncInfectionPulses() {
+      pulsesG.innerHTML = "";
+      const kScale = 1 / Math.pow(state.zoomK, 0.55);
+      state.nations.forEach((n) => {
+        if (isDead(n) || n.inf < 10) return;
+        const dot = document.createElementNS(svgNS, "circle");
+        dot.setAttribute("cx", n.cx); dot.setAttribute("cy", n.cy);
+        dot.setAttribute("r", String((2.2 + (n.inf / 100) * 4.2) * kScale));
+        dot.setAttribute("fill", "#ef4444"); dot.setAttribute("class", "inf-pulse");
+        pulsesG.appendChild(dot);
+      });
+    }
+
+    function syncWarMarkers() {
+      warPulsesG.innerHTML = ""; shieldsG.innerHTML = "";
+      const kScale = 1 / Math.pow(state.zoomK, 0.58);
+      const warFireIds = new Set(), allySideMap = new Map();
+      for (const w of state.wars) {
+        warFireIds.add(w.attackerId); warFireIds.add(w.defenderId);
+        w.atkAllies.forEach((id) => { if (!allySideMap.has(id)) allySideMap.set(id, "atk"); });
+        w.defAllies.forEach((id) => { if (!allySideMap.has(id)) allySideMap.set(id, "def"); });
+      }
+      warFireIds.forEach((id) => {
+        const n = state.nations.get(id); if (!n || isDead(n)) return;
+        const g = document.createElementNS(svgNS, "g");
+        g.setAttribute("class", "war-fire"); g.setAttribute("transform", `translate(${n.cx.toFixed(1)}, ${n.cy.toFixed(1)}) scale(${kScale.toFixed(2)})`);
+        const glow = document.createElementNS(svgNS, "circle"); glow.setAttribute("r", "6.4"); glow.setAttribute("fill", "rgba(239, 68, 68, 0.38)");
+        const flame = document.createElementNS(svgNS, "path");
+        flame.setAttribute("d", "M 0,-7.5 C 3.4,-3.8 4.4,-0.4 2.5,2.7 C 4.2,2.1 4.9,0.7 5.2,0.1 C 5.8,3.6 3.5,6.4 0,6.4 C -3.5,6.4 -5.8,3.6 -5.2,0.1 C -4.9,0.7 -4.2,2.1 -2.5,2.7 C -4.4,-0.4 -3.4,-3.8 0,-7.5 Z");
+        flame.setAttribute("fill", "#f97316"); flame.setAttribute("stroke", "#fef08a"); flame.setAttribute("stroke-width", "0.75");
+        g.appendChild(glow); g.appendChild(flame); warPulsesG.appendChild(g);
+      });
+      allySideMap.forEach((side, id) => {
+        const n = state.nations.get(id); if (!n || isDead(n)) return;
+        const color = side === "atk" ? "#fb923c" : "#38bdf8";
+        const g = document.createElementNS(svgNS, "g");
+        const offset = 8.5 * kScale;
+        g.setAttribute("transform", `translate(${(n.cx + offset).toFixed(1)}, ${(n.cy - offset).toFixed(1)}) scale(${(kScale * 0.95).toFixed(2)})`);
+        const shield = document.createElementNS(svgNS, "path");
+        shield.setAttribute("d", "M 0,-5.5 L 4.8,-3.5 L 4.1,1.8 C 3.6,4.6 1.8,6.2 0,7.2 C -1.8,6.2 -3.6,4.6 -4.1,1.8 L -4.8,-3.5 Z");
+        shield.setAttribute("fill", color); shield.setAttribute("stroke", "#0f172a"); shield.setAttribute("stroke-width", "0.9");
+        g.appendChild(shield); shieldsG.appendChild(g);
+      });
+    }
+
+    function buildFromItems(items) {
+      countriesG.innerHTML = ""; overlayG.innerHTML = ""; labelsG.innerHTML = "";
+      state.nations.clear(); state.features = items;
+      items.forEach((item, idx) => {
+        const pop = resolveRealPop(item.id, item.name, item.area, idx);
+        const n = { id: item.id, name: item.name, area: item.area, pop, maxPop: pop, deadTotal: 0, eco: 50 + (idx % 40), inf: 0, panic: 0, closed: false, deadLogged: false, cx: item.cx, cy: item.cy };
+        state.nations.set(item.id, n);
+        const p = document.createElementNS(svgNS, "path");
+        p.setAttribute("class", "country"); p.setAttribute("d", item.d); p.dataset.id = item.id;
+        p.addEventListener("click", (e) => { e.stopPropagation(); if (dragMoved || state.screen !== "game") return; handleCountryClick(n); });
+        countriesG.appendChild(p);
+        const ov = document.createElementNS(svgNS, "path");
+        ov.setAttribute("d", item.d); ov.setAttribute("fill", "#ef4444"); ov.setAttribute("opacity", "0"); ov.dataset.id = item.id;
+        overlayG.appendChild(ov);
+        const t = document.createElementNS(svgNS, "text");
+        t.setAttribute("class", "country-label"); t.setAttribute("x", item.cx); t.setAttribute("y", item.cy); t.dataset.id = item.id; t.textContent = item.name;
+        labelsG.appendChild(t);
+      });
+      repaint(); updateLabelsVisibility(); renderWarLines();
+    }
+
+    function triggerMeteorImpact(target) {
+      audio.fx("meteor"); spawnMeteorComet(target);
+      const affected = [];
+      for (const n of state.nations.values()) {
+        if (isDead(n)) continue;
+        const dist = Math.hypot(n.cx - target.cx, n.cy - target.cy);
+        if (n.id === target.id) {
+          const killed = applyDeath(n, n.pop * 0.22);
+          n.eco = Math.max(0, n.eco - 32); n.panic = Math.min(100, n.panic + 55);
+          affected.push(`${n.name} (-${formatPop(killed)})`);
+        } else if (dist <= 115) {
+          const killed = applyDeath(n, n.pop * 0.05);
+          n.eco = Math.max(0, n.eco - 12); n.panic = Math.min(100, n.panic + 22);
+          affected.push(`${n.name} (-${formatPop(killed)})`);
+        }
+      }
+      logMsg(`Метеорит упал на ${target.name}. Затронутые страны: ${affected.join(", ") || "нет"}.`, "Метеорит");
+    }
+    function triggerRiot(target) {
+      audio.fx("war"); spawnRiotCrowd(target);
+      const killed = applyDeath(target, target.pop * 0.008);
+      target.eco = Math.max(0, target.eco - 15); target.panic = Math.min(100, target.panic + 35);
+      if (!isDead(target)) target.inf = Math.min(100, target.inf + 8);
+      logMsg(`Бунт в ${target.name}: паника на улицах, потери ${formatPop(killed)}, паника ${Math.round(target.panic)}%.`, "Бунт");
+    }
+    function triggerPlague(target) {
+      audio.fx("plague"); spawnPlagueCloud(target);
+      target.inf = Math.min(100, target.inf + 35); target.panic = Math.min(100, target.panic + 20);
+      logMsg(`Эпидемия вспыхнула в: ${target.name}`, "Эпидемия");
+    }
+    function triggerBlessing(target) {
+      audio.fx("blessing"); spawnBlessingHalo(target);
+      if (!isDead(target)) {
+        target.eco = Math.min(100, target.eco + 20); target.panic = Math.max(0, target.panic - 25);
+        target.pop = Math.min(Math.round(target.maxPop * 1.18), Math.round(target.pop * 1.04));
+      }
+      logMsg(`Благословение коснулось ${target.name}`, "Чудо");
+    }
+    function triggerQuarantine(target) {
+      audio.fx("cure"); spawnQuarantineDome(target);
+      target.inf = Math.max(0, target.inf - 30); target.closed = true;
+      logMsg(`В ${target.name} введён карантин и лечение`, "Карантин");
+    }
+
+    function handleCountryClick(n) {
+      if (state.pickingWarTargetFor) {
+        const attacker = state.nations.get(state.pickingWarTargetFor);
+        state.pickingWarTargetFor = null; targetPickerEl.style.display = "none";
+        if (attacker && attacker.id !== n.id && !isDead(n)) { startOrEscalateWar(attacker, n, false); selectNation(attacker.id); return; }
+      }
+      applyToolToNation(n);
+    }
+    function applyToolToNation(n) {
+      if (state.tool === "select") { audio.fx("select"); selectNation(n.id); window.dispatchEvent(new Event("app-select-nation")); }
+      else if (state.tool === "plague") { triggerPlague(n); selectNation(n.id); }
+      else if (state.tool === "meteor") { triggerMeteorImpact(n); selectNation(n.id); }
+      else if (state.tool === "blessing") { triggerBlessing(n); selectNation(n.id); }
+      else if (state.tool === "war") { triggerRiot(n); selectNation(n.id); }
+      else if (state.tool === "cure") { triggerQuarantine(n); selectNation(n.id); }
+      repaint();
+    }
+
+    function populateAttackTargets(attacker) {
+      const q = (attackSearch.value || "").trim().toLowerCase(), prev = attackSelect.value;
+      const targets = Array.from(state.nations.values())
+        .filter((d) => d.id !== attacker.id && !isDead(d) && (!q || d.name.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name, "ru"));
+      attackSelect.innerHTML = "";
+      for (const t of targets) {
+        const opt = document.createElement("option"); opt.value = t.id;
+        opt.textContent = `${t.name} (${formatPop(t.pop)})${findWar(attacker.id, t.id) ? " [ВОЙНА]" : ""}`;
+        attackSelect.appendChild(opt);
+      }
+      if (prev && targets.some((t) => t.id === prev)) attackSelect.value = prev;
+    }
+
+    function populateAllyWars(ally) {
+      const q = (allySearch.value || "").trim().toLowerCase(), prev = allyWarSelect.value;
+      const available = state.wars.filter((w) => {
+        const involved = new Set([w.attackerId, w.defenderId, ...w.atkAllies, ...w.defAllies]);
+        if (involved.has(ally.id)) return false;
+        const atk = state.nations.get(w.attackerId)?.name || "", def = state.nations.get(w.defenderId)?.name || "";
+        return !q || atk.toLowerCase().includes(q) || def.toLowerCase().includes(q);
+      });
+      allyWarSelect.innerHTML = "";
+      for (const w of available) {
+        const opt = document.createElement("option"); opt.value = w.id;
+        opt.textContent = `${state.nations.get(w.attackerId)?.name || "?"} vs ${state.nations.get(w.defenderId)?.name || "?"} (${w.days} дн.)`;
+        allyWarSelect.appendChild(opt);
+      }
+      if (prev && available.some((w) => w.id === prev)) allyWarSelect.value = prev;
+      document.getElementById("btn-confirm-ally").disabled = available.length === 0;
+    }
+
+    function getAllyRolesForNation(nationId) {
+      const roles = [];
+      for (const w of state.wars) {
+        const atk = state.nations.get(w.attackerId), def = state.nations.get(w.defenderId);
+        if (w.atkAllies.includes(nationId)) roles.push(`Союзник: за ${atk?.name || "?"} против ${def?.name || "?"}`);
+        if (w.defAllies.includes(nationId)) roles.push(`Союзник: за ${def?.name || "?"} против ${atk?.name || "?"}`);
+      }
+      return roles;
+    }
+
+    function renderNationWars(n) {
+      const related = state.wars.filter((w) => w.attackerId === n.id || w.defenderId === n.id || w.atkAllies.includes(n.id) || w.defAllies.includes(n.id));
+      const box = document.getElementById("n-wars-box");
+      if (!related.length) { box.style.display = "none"; warsListEl.innerHTML = ""; return; }
+      box.style.display = "grid"; warsListEl.innerHTML = "";
+      for (const w of related) {
+        const atk = state.nations.get(w.attackerId), def = state.nations.get(w.defenderId);
+        const atkAlliesNames = w.atkAllies.map((id) => state.nations.get(id)?.name).filter(Boolean);
+        const defAlliesNames = w.defAllies.map((id) => state.nations.get(id)?.name).filter(Boolean);
+        const row = document.createElement("div"); row.className = "war-item";
+        const top = document.createElement("div"); top.className = "war-top";
+        top.innerHTML = `<b>${atk?.name || "?"} vs ${def?.name || "?"}</b><span>${w.days} дн.</span>`;
+        const btn = document.createElement("button"); btn.className = "war-peace-btn"; btn.type = "button"; btn.textContent = "Перемирие";
+        btn.onclick = () => { audio.click(); endWar(w.id, "Объявлено перемирие"); };
+        top.appendChild(btn);
+        const sides = document.createElement("div"); sides.className = "war-sides";
+        sides.innerHTML = `<div>Сторона ${atk?.name || "?"}: <b>${atkAlliesNames.length ? atkAlliesNames.join(", ") : "без союзников"}</b></div>` +
+          `<div>Сторона ${def?.name || "?"}: <b>${defAlliesNames.length ? defAlliesNames.join(", ") : "без союзников"}</b></div>`;
+        row.appendChild(top); row.appendChild(sides); warsListEl.appendChild(row);
+      }
+    }
+
+    function selectNation(id) {
+      if (state.pickingWarTargetFor && state.pickingWarTargetFor !== id) { state.pickingWarTargetFor = null; targetPickerEl.style.display = "none"; }
+      state.selectedId = id; renderNationPanel(); updateLabelsVisibility(); repaint();
+    }
+
+    function renderNationPanel() {
+      const n = state.nations.get(state.selectedId); if (!n) return;
+      const dead = isDead(n), totalBase = Math.max(1, n.maxPop + n.deadTotal);
+      const inWar = state.wars.some((w) => w.attackerId === n.id || w.defenderId === n.id || w.atkAllies.includes(n.id) || w.defAllies.includes(n.id));
+      const allyRoles = getAllyRolesForNation(n.id);
+
+      document.getElementById("n-name").textContent = dead ? `${n.name} (ПАЛА)` : inWar ? `${n.name} (ВОЙНА)` : n.name;
+      document.getElementById("n-sub").textContent = dead ? "Население вымерло" : `Паника: ${Math.round(n.panic)}%`;
+      const banner = document.getElementById("n-ally-banner");
+      if (allyRoles.length) { banner.style.display = "block"; banner.textContent = allyRoles.join(" · "); } else banner.style.display = "none";
+
+      document.getElementById("n-bars").style.display = "grid";
+      document.getElementById("n-actions").style.display = "grid";
+      document.getElementById("n-attack-box").style.display = dead ? "none" : "grid";
+      if (!dead) {
+        populateAttackTargets(n);
+        document.getElementById("btn-join-war").disabled = state.wars.length === 0;
+        if (allyPickerEl.style.display !== "none") populateAllyWars(n);
+      }
+      renderNationWars(n);
+
+      document.getElementById("n-pop").textContent = dead ? "0" : formatPop(n.pop);
+      document.getElementById("b-pop").style.width = `${Math.min(100, (n.pop / Math.max(1, n.maxPop)) * 100)}%`;
+      document.getElementById("n-dead").textContent = formatPop(n.deadTotal);
+      document.getElementById("b-dead").style.width = `${Math.min(100, (n.deadTotal / totalBase) * 100)}%`;
+      document.getElementById("n-eco").textContent = `${Math.round(n.eco)}%`; document.getElementById("b-eco").style.width = `${n.eco}%`;
+      document.getElementById("n-inf").textContent = `${Math.round(n.inf)}%`; document.getElementById("b-inf").style.width = `${n.inf}%`;
+      document.getElementById("n-border").textContent = n.closed ? "Закрыты" : "Открыты";
+      document.getElementById("border-btn-label").textContent = n.closed ? "Открыть границы" : "Закрыть границы";
+    }
+
+    function repaint() {
+      const warMainSet = new Set(), allyAtkSet = new Set(), allyDefSet = new Set();
+      for (const w of state.wars) {
+        warMainSet.add(w.attackerId); warMainSet.add(w.defenderId);
+        w.atkAllies.forEach((id) => allyAtkSet.add(id)); w.defAllies.forEach((id) => allyDefSet.add(id));
+      }
+      countriesG.querySelectorAll("path").forEach((p, idx) => {
+        const n = state.nations.get(p.dataset.id); if (!n) return;
+        const dead = isDead(n);
+        p.classList.toggle("dead", dead);
+        p.classList.toggle("at-war", !dead && warMainSet.has(n.id));
+        p.classList.toggle("ally-atk", !dead && !warMainSet.has(n.id) && allyAtkSet.has(n.id));
+        p.classList.toggle("ally-def", !dead && !warMainSet.has(n.id) && !allyAtkSet.has(n.id) && allyDefSet.has(n.id));
+        p.classList.toggle("selected", n.id === state.selectedId);
+        p.setAttribute("fill", colorForNation(n, idx));
+      });
+      overlayG.querySelectorAll("path").forEach((ov) => {
+        const n = state.nations.get(ov.dataset.id); if (!n) return;
+        ov.setAttribute("opacity", String(isDead(n) ? 0 : Math.min(0.75, (n.inf / 100) * 0.75)));
+      });
+      syncInfectionPulses(); syncWarMarkers(); renderWarLines();
+
+      let totalPop = 0, totalDead = 0, weightedInf = 0, weightedPanic = 0;
+      state.nations.forEach((n) => {
+        totalDead += n.deadTotal;
+        if (isDead(n)) return;
+        totalPop += n.pop; weightedInf += n.inf * n.pop; weightedPanic += n.panic * n.pop;
+      });
+      document.getElementById("g-day").textContent = state.day;
+      document.getElementById("g-wars").textContent = String(state.wars.length);
+      document.getElementById("g-pop").textContent = totalPop ? formatPop(totalPop) : "0";
+      document.getElementById("g-dead").textContent = formatPop(totalDead);
+      document.getElementById("g-inf").textContent = totalPop ? `${(weightedInf / totalPop).toFixed(1)}%` : "0%";
+      document.getElementById("g-panic").textContent = totalPop ? `${(weightedPanic / totalPop).toFixed(1)}%` : "0%";
+      if (state.selectedId) renderNationPanel();
+    }
+
+    const FALLBACK_WORLD = [
+      { id: "643", name: "Russia", area: 2500, cx: 700, cy: 165, d: "M540,120 L880,120 L910,210 L620,230 L530,180 Z" },
+      { id: "840", name: "United States", area: 1600, cx: 215, cy: 230, d: "M115,190 L320,190 L305,275 L140,270 Z" },
+      { id: "124", name: "Canada", area: 1700, cx: 220, cy: 145, d: "M110,100 L350,100 L335,185 L125,185 Z" },
+      { id: "076", name: "Brazil", area: 1500, cx: 345, cy: 380, d: "M285,325 L420,340 L385,460 L295,420 Z" },
+      { id: "156", name: "China", area: 1450, cx: 735, cy: 260, d: "M650,220 L825,230 L795,310 L665,300 Z" },
+      { id: "356", name: "India", area: 900, cx: 685, cy: 320, d: "M645,300 L735,305 L690,385 L650,340 Z" },
+      { id: "036", name: "Australia", area: 1250, cx: 825, cy: 430, d: "M760,390 L895,395 L880,480 L765,470 Z" },
+      { id: "051", name: "Armenia", area: 120, cx: 585, cy: 243, d: "M575,237 L595,237 L593,250 L574,249 Z" }
+    ];
+
+    async function loadWorld() {
+      try {
+        const [d3Mod, topoMod, worldRes] = await Promise.all([
+          import("https://cdn.jsdelivr.net/npm/d3@7/+esm"),
+          import("https://cdn.jsdelivr.net/npm/topojson-client@3/+esm"),
+          fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json")
+        ]);
+        const topo = await worldRes.json();
+        const geo = topoMod.feature(topo, topo.objects.countries);
+        const projection = d3Mod.geoNaturalEarth1().scale(158).translate([WORLD_W / 2, WORLD_H / 2 + 16]);
+        const pathGen = d3Mod.geoPath().projection(projection);
+        const items = geo.features.filter((f) => f.properties?.name !== "Antarctica").map((f, idx) => {
+          const d = pathGen(f); if (!d) return null;
+          const [cx, cy] = pathGen.centroid(f); const area = Math.abs(pathGen.area(f));
+          return { id: String(f.id ?? idx), name: f.properties?.name || `Region ${idx}`, d, area, cx: Number.isFinite(cx) ? cx : WORLD_W / 2, cy: Number.isFinite(cy) ? cy : WORLD_H / 2 };
+        }).filter(Boolean);
+        buildFromItems(items);
+        logMsg("Добро пожаловать в ONARETEV: Infinite Realm.", "Старт");
+      } catch (err) {
+        buildFromItems(FALLBACK_WORLD);
+        logMsg(`CDN недоступен (${err?.message || "ошибка"}), запущена встроенная карта.`, "Система");
+      }
+      refreshContinueButton();
+    }
+
+    const settingsModal = document.getElementById("settings-menu");
+    document.getElementById("btn-new-game").onclick = () => { audio.click(); resetNewGame(); setScreen("game"); };
+    document.getElementById("btn-continue").onclick = () => { audio.click(); if (loadGame()) setScreen("game"); };
+    document.getElementById("btn-main-settings").onclick = () => { audio.click(); audio.startMusic(); settingsModal.classList.add("open"); };
+    document.getElementById("btn-settings-close").onclick = () => { audio.click(); saveSettings(); settingsModal.classList.remove("open"); };
+    document.getElementById("open-pause-btn").onclick = () => { audio.click(); document.getElementById("pause-menu-note").textContent = ""; setScreen("pause"); };
+    document.getElementById("btn-resume").onclick = () => { audio.click(); setScreen("game"); };
+    document.getElementById("btn-save-now").onclick = () => { audio.click(); saveGame("Игра сохранена"); };
+    document.getElementById("btn-pause-settings").onclick = () => { audio.click(); settingsModal.classList.add("open"); };
+    document.getElementById("btn-to-main").onclick = () => { audio.click(); saveGame("Автосохранение при выходе"); setScreen("menu"); };
+    function exitGame(noteEl) {
+      audio.click(); saveGame("Сохранено перед выходом");
+      try { window.close(); } catch {}
+      if (window.Telegram?.WebApp?.close) { try { window.Telegram.WebApp.close(); } catch {} }
+      noteEl.textContent = "Прогресс сохранён. В браузере вкладку можно закрыть вручную.";
+    }
+    document.getElementById("btn-main-exit").onclick = () => exitGame(document.getElementById("main-menu-note"));
+    document.getElementById("btn-pause-exit").onclick = () => exitGame(document.getElementById("pause-menu-note"));
+
+    document.getElementById("rng-sfx").oninput = (e) => { state.settings.sfx = Number(e.target.value); applySettingsUI(); saveSettings(); audio.syncVolumes(); };
+    document.getElementById("rng-music").oninput = (e) => { state.settings.music = Number(e.target.value); applySettingsUI(); saveSettings(); audio.startMusic(); audio.syncVolumes(); };
+    document.getElementById("rng-ui").oninput = (e) => { state.settings.ui = Number(e.target.value); applySettingsUI(); saveSettings(); audio.syncVolumes(); audio.click(); };
+
+    document.querySelectorAll("[data-tool]").forEach((btn) => { btn.onclick = () => { audio.click(); state.tool = btn.dataset.tool; document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("active", b === btn)); }; });
+    document.querySelectorAll("[data-speed]").forEach((btn) => { btn.onclick = () => { audio.click(); state.speed = Number(btn.dataset.speed); document.querySelectorAll("[data-speed]").forEach((b) => b.classList.toggle("active", b === btn)); }; });
+    document.querySelectorAll("[data-act]").forEach((btn) => {
+      btn.onclick = () => {
+        const n = state.nations.get(state.selectedId); if (!n) return;
+        const act = btn.dataset.act;
+        if (act === "med") {
+          audio.fx("cure"); spawnQuarantineDome(n);
+          n.inf = Math.max(0, n.inf - 20); n.eco = Math.max(0, n.eco - 4);
+          logMsg(`${n.name}: медицина (-20% заражения)`, "Лечение");
+        } else if (act === "border") {
+          n.closed = !n.closed;
+          audio.fx(n.closed ? "border_close" : "border_open");
+          spawnBorderEffect(n, n.closed);
+          logMsg(`${n.name}: границы ${n.closed ? "закрыты" : "открыты"}`, "Границы");
+        } else if (act === "propaganda") {
+          audio.fx("propaganda"); spawnPropagandaWaves(n);
+          n.panic = Math.max(0, n.panic - 20); n.eco = Math.min(100, n.eco + 3);
+          logMsg(`${n.name}: пропаганда (-20% паники)`, "Рупор");
+        }
+        repaint();
+      };
+    });
+
+    document.getElementById("btn-start-war").onclick = () => {
+      const n = state.nations.get(state.selectedId); if (!n || isDead(n)) { audio.click(); return; }
+      audio.click(); allyPickerEl.style.display = "none"; state.pickingWarTargetFor = n.id; attackSearch.value = "";
+      populateAttackTargets(n); targetPickerEl.style.display = "grid"; attackSearch.focus();
+    };
+    attackSearch.oninput = () => { const n = state.nations.get(state.selectedId); if (n) populateAttackTargets(n); };
+    document.getElementById("btn-confirm-war").onclick = () => {
+      const attacker = state.nations.get(state.pickingWarTargetFor || state.selectedId);
+      const defender = state.nations.get(attackSelect.value);
+      state.pickingWarTargetFor = null; targetPickerEl.style.display = "none";
+      if (!attacker || !defender) { audio.click(); return; }
+      startOrEscalateWar(attacker, defender, false); selectNation(attacker.id);
+    };
+    document.getElementById("btn-cancel-war").onclick = () => { audio.click(); state.pickingWarTargetFor = null; targetPickerEl.style.display = "none"; };
+
+    document.getElementById("btn-join-war").onclick = () => {
+      const n = state.nations.get(state.selectedId); if (!n || isDead(n) || !state.wars.length) { audio.click(); return; }
+      audio.click(); targetPickerEl.style.display = "none"; state.pickingWarTargetFor = null; allySearch.value = "";
+      populateAllyWars(n); allyPickerEl.style.display = "grid"; allySearch.focus();
+    };
+    allySearch.oninput = () => { const n = state.nations.get(state.selectedId); if (n) populateAllyWars(n); };
+    document.getElementById("btn-confirm-ally").onclick = () => {
+      const ally = state.nations.get(state.selectedId);
+      const war = state.wars.find((w) => w.id === allyWarSelect.value);
+      const side = allySideSelect.value === "def" ? "def" : "atk";
+      allyPickerEl.style.display = "none";
+      if (!ally || !war) { audio.click(); return; }
+      joinWarAsAlly(ally, war, side);
+    };
+    document.getElementById("btn-cancel-ally").onclick = () => { audio.click(); allyPickerEl.style.display = "none"; };
+
+    const FLIGHT_PHRASES = [
+      (src, dst) => `Рейс из ${src} заразил ${dst}`,
+      (src, dst) => `Самолёт из ${src} принёс вирус в ${dst}`,
+      (src, dst) => `Авиаперелёт: ${src} заразила ${dst}`
+    ];
+
+    function simulateOneDay(allowVisuals = true) {
+      state.day += 1;
+      const list = Array.from(state.nations.values());
+      const alive = list.filter((n) => !isDead(n));
+      const infected = alive.filter((n) => n.inf > 15 && !n.closed);
+      const activeWarIds = new Set();
+      for (const w of state.wars) {
+        activeWarIds.add(w.attackerId); activeWarIds.add(w.defenderId);
+        w.atkAllies.forEach((id) => activeWarIds.add(id)); w.defAllies.forEach((id) => activeWarIds.add(id));
+      }
+
+      for (const n of list) {
+        if (isDead(n)) {
+          applyDeath(n, n.pop);
+          if (!n.deadLogged) { n.deadLogged = true; logMsg(`Страна вымерла: ${n.name}`, "Утрата"); }
+          continue;
+        }
+        if (n.inf > 0) {
+          if (n.inf > 72 && Math.random() < 0.16) applyDeath(n, n.pop * (n.inf / 100) * 0.0014);
+          n.inf = Math.max(0, n.inf - (0.35 + (n.eco / 100) * 0.95 + (n.closed ? 0.45 : 0)));
+        } else {
+          n.pop = Math.min(Math.round(n.maxPop * 1.18), Math.round(n.pop + n.pop * (n.eco / 100) * 0.00025));
+        }
+
+        const inAnyWar = activeWarIds.has(n.id);
+        const targetEco = Math.max(15, Math.min(95, 65 - n.inf * 0.35 - n.panic * 0.25 - (inAnyWar ? 22 : 0)));
+        if (n.eco < targetEco) n.eco = Math.min(targetEco, +(n.eco + (0.16 + (n.closed ? 0.02 : 0.08))).toFixed(3));
+        else if (n.eco > targetEco) n.eco = Math.max(targetEco, +(n.eco - 0.18).toFixed(3));
+        if (!inAnyWar && n.inf < 20 && n.panic > 0) n.panic = Math.max(0, +(n.panic - 0.18).toFixed(3));
+      }
+
+      if (infected.length && Math.random() < 0.18) {
+        const src = infected[Math.floor(Math.random() * infected.length)];
+        const candidates = alive.filter((d) => d.id !== src.id && !d.closed && d.inf < 5);
+        if (candidates.length) {
+          const dst = candidates[Math.floor(Math.random() * candidates.length)];
+          dst.inf = 4;
+          if (allowVisuals) spawnPlaneFlight(src, dst);
+          logMsg(FLIGHT_PHRASES[Math.floor(Math.random() * FLIGHT_PHRASES.length)](src.name, dst.name), "Рейс");
+        }
+      }
+
+      for (let i = state.wars.length - 1; i >= 0; i--) {
+        const war = state.wars[i];
+        const atk = state.nations.get(war.attackerId), def = state.nations.get(war.defenderId);
+        if (!atk || !def || isDead(atk) || isDead(def)) {
+          const loser = !atk || isDead(atk) ? atk : def, winner = loser === atk ? def : atk;
+          state.wars.splice(i, 1);
+          logMsg(`Война окончена вымиранием: ${loser?.name || "?"} пала перед ${winner?.name || "?"}.`, "Итог");
+          continue;
+        }
+        performWarClash(war, allowVisuals && war.days % 3 === 1);
+        if (Math.random() < 0.035) tryIntervention(war);
+        if (war.days > 45 && Math.random() < 0.025) endWar(war.id, "Стороны устали и заключили перемирие");
+      }
+
+      const yearsSinceWar = (state.day - state.lastAiWarDay) / 365;
+      if (yearsSinceWar >= 2.5 && state.wars.length < 3 && alive.length > 2) {
+        const aggressors = alive.filter((n) => n.panic > 74 || (n.panic > 56 && n.eco < 20));
+        if (aggressors.length && Math.random() < 0.008) {
+          const src = aggressors[Math.floor(Math.random() * aggressors.length)];
+          const targets = alive.filter((d) => d.id !== src.id && !findWar(src.id, d.id));
+          if (targets.length) {
+            targets.sort((a, b) => Math.hypot(a.cx - src.cx, a.cy - src.cy) - Math.hypot(b.cx - src.cx, b.cy - src.cy));
+            state.lastAiWarDay = state.day;
+            startOrEscalateWar(src, targets[Math.floor(Math.random() * Math.min(3, targets.length))], true);
+          }
+        }
+      }
+
+      if (alive.length && Math.random() < 0.014) {
+        const target = alive[Math.floor(Math.random() * alive.length)];
+        const roll = Math.random();
+        if (roll < 0.04) triggerMeteorImpact(target);
+        else if (roll < 0.16) triggerRiot(target);
+        else if (roll < 0.45) { if (allowVisuals) spawnPlagueCloud(target); target.inf = Math.min(100, target.inf + 10); logMsg(`Случайное событие: вспышка болезни в ${target.name}.`, "Эпидемия"); }
+        else if (roll < 0.8) { if (allowVisuals) spawnBlessingHalo(target); target.eco = Math.min(100, target.eco + 6); target.panic = Math.max(0, target.panic - 8); logMsg(`Случайное событие: экономический подъём в ${target.name}.`, "Экономика"); }
+        else { target.panic = Math.min(100, target.panic + 10); logMsg(`Случайное событие: протесты в ${target.name}.`, "Протест"); }
+      }
+    }
+
+    setInterval(() => {
+      if (state.screen !== "game" || state.speed === 0 || !state.nations.size) return;
+      const steps = state.speed;
+      for (let s = 0; s < steps; s++) simulateOneDay(s === steps - 1 || steps <= 5);
+      repaint();
+    }, 1000);
+
+    setInterval(() => {
+      if (state.screen === "game" && state.nations.size) { saveGame("Автосохранение"); logMsg("Автосохранение выполнено.", "Система"); }
+    }, AUTOSAVE_MS);
+
+    loadSettings();
+    loadWorld();
+  </script>
+</body>
+</html>
